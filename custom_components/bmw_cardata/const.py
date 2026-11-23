@@ -1,0 +1,47 @@
+"""Constants for the BMW CarData integration."""
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final = "bmw_cardata"
+
+# Configuration keys
+CONF_CLIENT_ID: Final = "client_id"
+CONF_REFRESH_TOKEN: Final = "refresh_token"
+CONF_ACCESS_TOKEN: Final = "access_token"
+CONF_ID_TOKEN: Final = "id_token"
+CONF_GCID: Final = "gcid"
+CONF_TOKEN_EXPIRES_AT: Final = "token_expires_at"
+CONF_VINS: Final = "vins"
+CONF_VEHICLE_INFO: Final = "vehicle_info"
+CONF_DISABLE_API_POLLING: Final = "disable_api_polling"
+
+# BMW CarData OAuth endpoints
+BMW_AUTH_BASE: Final = "https://customer.bmwgroup.com/gcdm/oauth"
+BMW_DEVICE_CODE_URL: Final = f"{BMW_AUTH_BASE}/device/code"
+BMW_TOKEN_URL: Final = f"{BMW_AUTH_BASE}/token"
+
+# BMW CarData API endpoints
+BMW_API_BASE: Final = "https://api-cardata.bmwgroup.com"
+BMW_VEHICLE_MAPPINGS_URL: Final = f"{BMW_API_BASE}/customers/vehicles/mappings"
+BMW_BASIC_DATA_URL: Final = f"{BMW_API_BASE}/customers/vehicles/{{vin}}/basicData"
+BMW_TELEMATIC_URL: Final = f"{BMW_API_BASE}/customers/vehicles/{{vin}}/telematicData"
+
+# BMW MQTT Stream
+BMW_MQTT_HOST: Final = "customer.streaming-cardata.bmwgroup.com"
+BMW_MQTT_PORT: Final = 9000
+
+# OAuth Scopes
+BMW_OAUTH_SCOPES: Final = "authenticate_user openid cardata:streaming:read cardata:api:read"
+
+# Polling intervals
+SCAN_INTERVAL_MINUTES: Final = 720  # 12 hours - API has 50 calls/day limit!
+TOKEN_REFRESH_INTERVAL: Final = 3000  # 50 minutes (BMW token expires after ~1h)
+
+# Daily API quota
+DAILY_API_QUOTA: Final = 50
+
+# GPS descriptors used by device_tracker
+DESCRIPTOR_GPS_LATITUDE: Final = "vehicle.cabin.infotainment.navigation.currentLocation.latitude"
+DESCRIPTOR_GPS_LONGITUDE: Final = "vehicle.cabin.infotainment.navigation.currentLocation.longitude"
+DESCRIPTOR_HEADING: Final = "vehicle.cabin.infotainment.navigation.currentLocation.heading"

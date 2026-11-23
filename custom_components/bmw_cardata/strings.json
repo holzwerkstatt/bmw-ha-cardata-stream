@@ -1,0 +1,35 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BMW CarData Setup",
+        "description": "Enter your BMW CarData Client ID. Create one at:\n{portal_url}\n\n**Prerequisites:**\n1. Generated a Client ID in the BMW Portal\n2. Activated 'CarData API' permission\n3. Activated 'CarData Stream' permission\n4. Configured stream descriptors\n\n⚠️ The Client ID must be a UUID (36 characters with dashes).",
+        "data": {
+          "client_id": "Client ID (UUID)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate BMW CarData",
+        "description": "Authentication has expired. Click 'Submit' to start re-authentication."
+      },
+      "authorize": {
+        "title": "Authorize BMW Account",
+        "description": "**Step-by-step instructions:**\n\n**1.** Open this URL in your browser:\n{verification_url_complete}\n\n**2.** If URL not clickable: go to {verification_url} and enter code: **{user_code}**\n\n**3.** If not logged in: sign in with your BMW ID account\n\n**4.** Click the confirmation button on the BMW page (e.g. 'Confirm' / 'Authorize')\n\n**5.** ⚠️ WAIT until the BMW page reacts - this could be a brief success message, a redirect, or simply the confirmation button disappearing. Important: something visible happens on the page.\n\n**6.** ONLY THEN click 'Submit' below!\n\n⚠️ Clicking Submit too early causes 'authorization_pending' error.",
+        "data": {}
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to BMW. Verify Client ID and try again.",
+      "invalid_client_id": "Client ID must be a UUID (e.g. 12345678-1234-1234-1234-123456789012)",
+      "authorization_pending": "⚠️ Authorization not yet complete. Please click the confirmation button on the BMW page first, wait for the page to react, then click Submit again.",
+      "authorization_failed": "Authorization failed. Please restart the setup.",
+      "code_expired": "Code expired (10 min limit). Please restart setup.",
+      "unknown": "Unexpected error. Check Home Assistant logs for details."
+    },
+    "abort": {
+      "already_configured": "This BMW account is already configured.",
+      "no_auth": "Authentication context lost. Please restart.",
+      "reauth_successful": "BMW CarData re-authenticated successfully."
+    }
+  }
+}

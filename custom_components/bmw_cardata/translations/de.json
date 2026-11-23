@@ -1,0 +1,35 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BMW CarData Einrichtung",
+        "description": "Gib deine BMW CarData Client ID ein. Erstelle sie hier:\n{portal_url}\n\n**Voraussetzungen:**\n1. Client ID im BMW Portal erstellt\n2. 'CarData API' Berechtigung aktiviert\n3. 'CarData Stream' Berechtigung aktiviert\n4. Stream-Descriptors konfiguriert\n\n⚠️ Die Client ID muss eine UUID sein (36 Zeichen mit Bindestrichen).",
+        "data": {
+          "client_id": "Client ID (UUID)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "BMW CarData neu anmelden",
+        "description": "Die Authentifizierung ist abgelaufen. Klicke 'Senden' um die Neuanmeldung zu starten."
+      },
+      "authorize": {
+        "title": "BMW Account autorisieren",
+        "description": "**Schritt-für-Schritt Anleitung:**\n\n**1.** Öffne diese URL im Browser:\n{verification_url_complete}\n\n**2.** Falls die URL nicht klickbar: gehe zu {verification_url} und gib Code ein: **{user_code}**\n\n**3.** Falls noch nicht angemeldet: melde dich mit deinem BMW ID Account an\n\n**4.** Klicke auf der BMW-Seite den Bestätigungs-Button (z.B. 'Confirm' / 'Bestätigen' / 'Authorize' / 'Autorisieren')\n\n**5.** ⚠️ WARTE bis die BMW-Seite die Bestätigung anzeigt - das kann eine kurze Erfolgsmeldung sein, eine Weiterleitung oder einfach das Verschwinden des Bestätigungs-Buttons. Wichtig: Es passiert etwas Sichtbares in der Browser-Seite.\n\n**6.** ERST DANN unten auf 'Senden' klicken!\n\n⚠️ Wenn du zu früh klickst, kommt 'authorization_pending' Fehler.",
+        "data": {}
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu BMW fehlgeschlagen. Prüfe Client ID und versuche erneut.",
+      "invalid_client_id": "Client ID muss eine UUID sein (z.B. 12345678-1234-1234-1234-123456789012)",
+      "authorization_pending": "⚠️ Autorisierung noch nicht abgeschlossen. Bitte erst auf BMW-Seite den Bestätigungs-Button drücken und warten bis die Seite reagiert. Dann erneut Senden klicken.",
+      "authorization_failed": "Autorisierung fehlgeschlagen. Bitte Setup neu starten.",
+      "code_expired": "Code abgelaufen (10 Min Limit). Bitte Setup neu starten.",
+      "unknown": "Unerwarteter Fehler. Prüfe Home Assistant Logs für Details."
+    },
+    "abort": {
+      "already_configured": "Dieses BMW-Konto ist bereits konfiguriert.",
+      "no_auth": "Authentifizierungskontext verloren. Bitte neu starten.",
+      "reauth_successful": "BMW CarData erfolgreich neu authentifiziert."
+    }
+  }
+}

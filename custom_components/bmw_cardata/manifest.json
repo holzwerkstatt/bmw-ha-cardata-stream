@@ -1,0 +1,16 @@
+{
+  "domain": "bmw_cardata",
+  "name": "BMW CarData",
+  "codeowners": [
+    "@holzwerkstatt"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/holzwerkstatt/bmw-cardata-ha",
+  "requirements": [
+    "paho-mqtt>=2.0.0"
+  ],
+  "version": "1.0.0",
+  "issue_tracker": "https://github.com/holzwerkstatt/bmw-cardata-ha/issues",
+  "iot_class": "cloud_push",
+  "integration_type": "device"
+}
