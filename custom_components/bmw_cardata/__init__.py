@@ -8,7 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
-from .auth import BMWAuthError
+from .auth import BMWAuthError, BMWAuthTransientError
 from .const import DOMAIN
 from .coordinator import BMWCarDataCoordinator
 
@@ -33,18 +33,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Initial setup: refresh token, fetch VINs (cached!), start MQTT
         await coordinator.auth.refresh_access_token()
         await coordinator.async_initial_setup()
+    except BMWAuthTransientError as err:
+        # no internet / BMW down: retry later, do NOT ask for a new login
+        await coordinator.async_shutdown()
+        raise ConfigEntryNotReady(f"BMW not reachable: {err}") from err
     except BMWAuthError as err:
         _LOGGER.error("Authentication failed: %s", err)
+        await coordinator.async_shutdown()
         raise ConfigEntryAuthFailed from err
     except Exception as err:
         _LOGGER.error("Setup failed: %s", err)
+        await coordinator.async_shutdown()
         raise ConfigEntryNotReady from err
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    # No update listener: the entry data changes with every token refresh,
+    # and reloading on that would restart the integration every 50 minutes.
+    # The reauth flow reloads the entry itself.
 
     # Register manual fetch service (uses API quota!)
     async def _handle_fetch_data(call: ServiceCall) -> None:
@@ -52,7 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.warning(
             "Manual data fetch requested - uses BMW API quota (50/day limit)"
         )
-        await coordinator._fetch_all_telematic_data()
+        for coord in list(hass.data.get(DOMAIN, {}).values()):
+            await coord._fetch_all_telematic_data()
 
     if not hass.services.has_service(DOMAIN, SERVICE_FETCH_DATA):
         hass.services.async_register(
@@ -75,8 +84,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass.services.async_remove(DOMAIN, SERVICE_FETCH_DATA)
 
     return unload_ok
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)

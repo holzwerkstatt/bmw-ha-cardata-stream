@@ -214,7 +214,12 @@ class BMWBinarySensor(BinarySensorEntity, RestoreEntity):
 
         # Specific true value defined
         if self.meta.true_value is not None:
-            return value == self.meta.true_value
+            if value == self.meta.true_value:
+                return True
+            # other models may send text ("true", "1") instead of the raw type
+            if isinstance(value, str) and not isinstance(self.meta.true_value, str):
+                return value.strip().lower() == str(self.meta.true_value).lower()
+            return False
 
         # Boolean
         if isinstance(value, bool):

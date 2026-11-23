@@ -181,7 +181,7 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         numeric=False,
     ),
     "vehicle.powertrain.electric.battery.charging.status": DescriptorMeta(
-        name="Charging Status",
+        name="Battery Charging Status",
         icon="mdi:ev-station",
         numeric=False,
     ),
@@ -193,7 +193,7 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         icon="mdi:lightning-bolt",
     ),
     "vehicle.powertrain.electric.battery.charging.estimatedTimeRemaining": DescriptorMeta(
-        name="Charging Time Remaining",
+        name="Charging Time Remaining (Estimated)",
         device_class=SensorDeviceClass.DURATION,
         unit=UnitOfTime.MINUTES,
         icon="mdi:timer-outline",

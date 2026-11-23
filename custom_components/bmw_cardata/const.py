@@ -34,8 +34,8 @@ BMW_MQTT_PORT: Final = 9000
 # OAuth Scopes
 BMW_OAUTH_SCOPES: Final = "authenticate_user openid cardata:streaming:read cardata:api:read"
 
-# Polling intervals
-SCAN_INTERVAL_MINUTES: Final = 720  # 12 hours - API has 50 calls/day limit!
+# Intervals
+WATCHDOG_INTERVAL_MINUTES: Final = 5  # stream check; restart after two misses
 TOKEN_REFRESH_INTERVAL: Final = 3000  # 50 minutes (BMW token expires after ~1h)
 
 # Daily API quota

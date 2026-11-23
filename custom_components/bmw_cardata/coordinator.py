@@ -7,13 +7,13 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import BMWApi, BMWApiError, BMWRateLimitError
-from .auth import BMWAuth, BMWAuthError
+from .auth import BMWAuth, BMWAuthError, BMWAuthTransientError
 from .const import (
     CONF_CLIENT_ID,
     CONF_GCID,
@@ -21,8 +21,8 @@ from .const import (
     CONF_VEHICLE_INFO,
     CONF_VINS,
     DOMAIN,
-    SCAN_INTERVAL_MINUTES,
     TOKEN_REFRESH_INTERVAL,
+    WATCHDOG_INTERVAL_MINUTES,
 )
 from .stream import BMWStream
 
@@ -66,13 +66,20 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         # Token refresh task
         self._token_refresh_unsub: Any = None
 
+        # Stream watchdog
+        self._watchdog_unsub: Any = None
+        self._stream_down_ticks = 0
+        self._stream_lock = asyncio.Lock()
+        self._shutting_down = False
+
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(minutes=SCAN_INTERVAL_MINUTES),
-            # Don't trigger update if data hasn't changed
-            # This also prevents entities from going "unavailable" on no-data updates
+            # No polling: the entities listen to dispatcher signals, so the
+            # coordinator would never run its update anyway. The stream is
+            # supervised by _watchdog(), the REST API is only used on request.
+            update_interval=None,
             always_update=False,
         )
 
@@ -95,9 +102,12 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 },
             )
 
-            # Also update MQTT stream with new id_token if connected
-            if self.stream and self.auth.id_token:
-                self.stream.update_token(self.auth.id_token)
+            # Hand the new id_token to the MQTT stream. The reconnect blocks
+            # for seconds, so it must not run in the event loop.
+            if self.stream and self.auth.id_token and not self._shutting_down:
+                self.hass.async_create_task(
+                    self._async_update_stream_token(self.auth.id_token)
+                )
 
             _LOGGER.debug("Tokens persisted to config entry")
         except Exception as err:
@@ -182,14 +192,68 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         # Schedule periodic token refresh (no API quota used)
         self._schedule_token_refresh()
 
+        # Supervise the stream (no API quota used)
+        self._schedule_watchdog()
+
         # SKIP initial telematic fetch to save API quota
         # MQTT stream will provide data when BMW sends it
         # Or use the manual service call to fetch on demand
         _LOGGER.info(
-            "Initial setup complete. Waiting for MQTT data. "
-            "API polling fallback every %d minutes.",
-            SCAN_INTERVAL_MINUTES,
+            "Initial setup complete. Waiting for MQTT data "
+            "(REST API only on request via the fetch_data service)."
         )
+
+    async def _async_update_stream_token(self, id_token: str) -> None:
+        """Reconnect the stream with a new token (in the executor)."""
+        async with self._stream_lock:
+            if self.stream is None or self._shutting_down:
+                return
+            await self.hass.async_add_executor_job(
+                self.stream.update_token, id_token
+            )
+
+    def _schedule_watchdog(self) -> None:
+        """Check the stream regularly and bring it back if it stays down."""
+        from homeassistant.helpers.event import async_track_time_interval
+
+        self._watchdog_unsub = async_track_time_interval(
+            self.hass, self._watchdog, timedelta(minutes=WATCHDOG_INTERVAL_MINUTES)
+        )
+
+    async def _watchdog(self, _now: Any = None) -> None:
+        """Restart the stream if it has been down for two checks in a row.
+
+        paho reconnects on its own after short interruptions; this covers
+        the cases where it has given up (disconnect storm) or never started.
+        """
+        if self._shutting_down:
+            return
+        if self.stream is not None and self.stream.is_connected:
+            self._stream_down_ticks = 0
+            return
+
+        self._stream_down_ticks += 1
+        if self._stream_down_ticks < 2:
+            return
+
+        try:
+            await self.auth.ensure_token_valid()
+        except BMWAuthError as err:
+            _LOGGER.warning("Stream watchdog: no valid token (%s)", err)
+            return
+
+        async with self._stream_lock:
+            if self._shutting_down:
+                return
+            if self.stream is None:
+                await self._start_stream()
+            elif not self.stream.is_connected and self.auth.id_token:
+                _LOGGER.warning("BMW MQTT stream is down - reconnecting")
+                self.stream.id_token = self.auth.id_token
+                if await self.hass.async_add_executor_job(self.stream.reconnect):
+                    _LOGGER.info("BMW MQTT stream reconnected")
+        if self.stream is not None and self.stream.is_connected:
+            self._stream_down_ticks = 0
 
     async def _start_stream(self) -> None:
         """Start the MQTT stream."""
@@ -216,7 +280,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             _LOGGER.info("BMW MQTT stream started successfully")
         else:
             _LOGGER.warning(
-                "Failed to start BMW MQTT stream - falling back to API polling"
+                "Failed to start BMW MQTT stream - the watchdog will retry"
             )
 
     def _sync_token_refresh(self) -> str | None:
@@ -245,6 +309,13 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         BMW sometimes sends null values, but we want to keep the last
         known value visible in HA.
         """
+        # All changes to vehicle_data happen in the event loop, where the
+        # entities read it.
+        self.hass.loop.call_soon_threadsafe(self._apply_stream_message, vin, data)
+
+    @callback
+    def _apply_stream_message(self, vin: str, data: dict[str, Any]) -> None:
+        """Store a stream message and notify the entities (event loop)."""
         if vin not in self.vehicle_data:
             self.vehicle_data[vin] = {}
 
@@ -273,10 +344,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 had_new_descriptors = True
             self.vehicle_data[vin][descriptor] = value_obj
 
-        # Notify entities (must be threadsafe)
-        self.hass.loop.call_soon_threadsafe(
-            self._dispatch_update, vin, had_new_descriptors
-        )
+        self._dispatch_update(vin, had_new_descriptors)
 
     def _dispatch_update(self, vin: str, had_new_descriptors: bool = False) -> None:
         """Dispatch update signals (must be on main thread).
@@ -413,51 +481,8 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         return type(payload).__name__
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Periodic update - very conservative to save API quota.
-
-        Only fetches via API if:
-        - MQTT is not connected AND
-        - We have no data yet for any vehicle
-        """
-        try:
-            # If MQTT is connected and we have data, don't waste API calls
-            if self.stream and self.stream.is_connected:
-                if self.vehicle_data and any(self.vehicle_data.values()):
-                    _LOGGER.debug("MQTT connected and data present - skipping API poll")
-                    return self.vehicle_data
-
-            # MQTT not connected - try to reconnect first
-            if self.stream and not self.stream.is_connected:
-                _LOGGER.warning("MQTT not connected - attempting reconnect")
-                reconnected = await self.hass.async_add_executor_job(
-                    self.stream.reconnect
-                )
-                if reconnected:
-                    _LOGGER.info("MQTT reconnected successfully")
-                    return self.vehicle_data
-
-            # Only as last resort: API fallback
-            # Check if we even need it (do we have ANY data?)
-            has_any_data = any(
-                len(d) > 0 for d in self.vehicle_data.values()
-            )
-
-            if not has_any_data:
-                _LOGGER.warning(
-                    "No data from MQTT, attempting API fallback (uses API quota!)"
-                )
-                await self._fetch_all_telematic_data()
-            else:
-                _LOGGER.debug(
-                    "Have existing data, skipping API fallback to save quota"
-                )
-
-            return self.vehicle_data
-
-        except Exception as err:
-            # Don't fail the integration - just log
-            _LOGGER.error("Update error (will retry next cycle): %s", err)
-            return self.vehicle_data
+        """Not used for polling (update_interval is None); returns the cache."""
+        return self.vehicle_data
 
     def _schedule_token_refresh(self) -> None:
         """Schedule periodic token refresh.
@@ -472,14 +497,17 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             try:
                 await self.auth.refresh_access_token()
                 _LOGGER.debug("Scheduled token refresh successful")
+            except BMWAuthTransientError as err:
+                _LOGGER.warning("Scheduled token refresh postponed: %s", err)
             except BMWAuthError as err:
                 _LOGGER.error("Scheduled token refresh failed: %s", err)
                 if "expired" in str(err).lower() or "invalid" in str(err).lower():
                     self.entry.async_start_reauth(self.hass)
             finally:
-                self._token_refresh_unsub = async_call_later(
-                    self.hass, TOKEN_REFRESH_INTERVAL, _refresh
-                )
+                if not self._shutting_down:
+                    self._token_refresh_unsub = async_call_later(
+                        self.hass, TOKEN_REFRESH_INTERVAL, _refresh
+                    )
 
         self._token_refresh_unsub = async_call_later(
             self.hass, TOKEN_REFRESH_INTERVAL, _refresh
@@ -487,11 +515,18 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
     async def async_shutdown(self) -> None:
         """Shutdown coordinator."""
+        self._shutting_down = True
         if self._token_refresh_unsub:
             self._token_refresh_unsub()
+            self._token_refresh_unsub = None
+        if self._watchdog_unsub:
+            self._watchdog_unsub()
+            self._watchdog_unsub = None
 
-        if self.stream:
-            await self.hass.async_add_executor_job(self.stream.disconnect)
+        async with self._stream_lock:
+            if self.stream:
+                await self.hass.async_add_executor_job(self.stream.disconnect)
+                self.stream = None
 
     def get_value(self, vin: str, descriptor: str) -> Any:
         """Get the latest value for a descriptor."""

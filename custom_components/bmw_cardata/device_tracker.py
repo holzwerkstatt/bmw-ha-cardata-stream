@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
     DESCRIPTOR_GPS_LATITUDE,
@@ -37,7 +38,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class BMWDeviceTracker(TrackerEntity):
+class BMWDeviceTracker(TrackerEntity, RestoreEntity):
     """BMW vehicle GPS tracker."""
 
     _attr_should_poll = False
@@ -54,6 +55,9 @@ class BMWDeviceTracker(TrackerEntity):
         self.coordinator = coordinator
         self.vin = vin
         self._attr_unique_id = f"{vin}_location"
+        # last position from before a restart, used until BMW sends a new one
+        self._restored_latitude: float | None = None
+        self._restored_longitude: float | None = None
         self._attr_device_info = self._build_device_info()
 
     def _build_device_info(self) -> DeviceInfo:
@@ -71,8 +75,17 @@ class BMWDeviceTracker(TrackerEntity):
         )
 
     async def async_added_to_hass(self) -> None:
-        """Subscribe to updates."""
+        """Subscribe to updates and restore the last known position."""
         await super().async_added_to_hass()
+
+        last_state = await self.async_get_last_state()
+        if last_state is not None:
+            try:
+                self._restored_latitude = float(last_state.attributes["latitude"])
+                self._restored_longitude = float(last_state.attributes["longitude"])
+            except (KeyError, TypeError, ValueError):
+                self._restored_latitude = None
+                self._restored_longitude = None
 
         @callback
         def _handle_signal(*args, **kwargs) -> None:
@@ -92,27 +105,24 @@ class BMWDeviceTracker(TrackerEntity):
         """Return the source type."""
         return SourceType.GPS
 
+    def _position(self) -> tuple[float | None, float | None]:
+        """Current position, or the restored one while BMW has sent nothing."""
+        try:
+            lat = float(self.coordinator.get_value(self.vin, DESCRIPTOR_GPS_LATITUDE))
+            lon = float(self.coordinator.get_value(self.vin, DESCRIPTOR_GPS_LONGITUDE))
+        except (TypeError, ValueError):
+            return self._restored_latitude, self._restored_longitude
+        return lat, lon
+
     @property
     def latitude(self) -> float | None:
         """Return latitude."""
-        value = self.coordinator.get_value(self.vin, DESCRIPTOR_GPS_LATITUDE)
-        if value is not None:
-            try:
-                return float(value)
-            except (ValueError, TypeError):
-                return None
-        return None
+        return self._position()[0]
 
     @property
     def longitude(self) -> float | None:
         """Return longitude."""
-        value = self.coordinator.get_value(self.vin, DESCRIPTOR_GPS_LONGITUDE)
-        if value is not None:
-            try:
-                return float(value)
-            except (ValueError, TypeError):
-                return None
-        return None
+        return self._position()[1]
 
     @property
     def location_accuracy(self) -> int:

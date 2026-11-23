@@ -23,6 +23,10 @@ class BMWAuthError(Exception):
     """BMW Authentication error."""
 
 
+class BMWAuthTransientError(BMWAuthError):
+    """Temporary failure (network, BMW server). The stored tokens may be fine."""
+
+
 class BMWAuthPending(Exception):
     """User has not yet authorized."""
 
@@ -264,6 +268,16 @@ class BMWAuth:
             ) as resp:
                 response_text = await resp.text()
 
+                if resp.status >= 500 or resp.status == 429:
+                    _LOGGER.warning(
+                        "Token refresh temporarily failed: HTTP %d - %s",
+                        resp.status,
+                        response_text[:200],
+                    )
+                    raise BMWAuthTransientError(
+                        f"Token refresh temporarily failed: HTTP {resp.status}"
+                    )
+
                 if resp.status != 200:
                     # Try to parse error details
                     try:
@@ -312,8 +326,11 @@ class BMWAuth:
                 return True
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Network error during token refresh: %s", err)
-            raise BMWAuthError(f"Network error: {err}") from err
+            _LOGGER.warning("Network error during token refresh: %s", err)
+            raise BMWAuthTransientError(f"Network error: {err}") from err
+        except TimeoutError as err:
+            _LOGGER.warning("Timeout during token refresh")
+            raise BMWAuthTransientError("Timeout during token refresh") from err
 
     def _store_tokens(self, token_response: dict[str, Any]) -> None:
         """Store tokens from response and notify callback."""

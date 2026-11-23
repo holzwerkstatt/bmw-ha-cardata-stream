@@ -4,4 +4,5 @@ fetch_data:
     Manually fetch telematic data from BMW API.
     WARNING: Uses BMW API quota (50 calls/day limit per client ID).
     Only use this if MQTT stream is not delivering data.
+    Fetches for all configured BMW accounts.
   fields: {}

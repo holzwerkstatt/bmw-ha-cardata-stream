@@ -41,7 +41,7 @@ Wenn du damit nicht einverstanden bist, installiere die Integration nicht.
 |---|---|
 | Sensoren | rund 120 bekannte Datenpunkte, davon etwa 30 als Binärsensoren (Türen, Fenster, Laden …) |
 | Standort | ein `device_tracker` je Fahrzeug |
-| Übertragung | MQTT-Stream von BMW (laufend), REST-Abfrage nur als Rückfall |
+| Übertragung | MQTT-Stream von BMW (laufend); die REST-Abfrage läuft nur auf Anforderung über den Dienst |
 | Anmeldung | Gerätecode-Verfahren von BMW, kein Passwort in Home Assistant |
 | Mehrere Fahrzeuge | alle Fahrzeuge des BMW-Kontos |
 
@@ -120,9 +120,8 @@ Fahrzeug. Die Sensornamen sind englisch.
 ## Dienst
 
 `bmw_cardata.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
-Jeder Aufruf verbraucht je Fahrzeug eine der 50 täglichen Abfragen. Bei
-mehreren eingerichteten BMW-Konten wirkt der Dienst nur auf das zuerst
-geladene.
+Jeder Aufruf verbraucht je Fahrzeug eine der 50 täglichen Abfragen. Sind
+mehrere BMW-Konten eingerichtet, fragt der Dienst alle ab.
 
 ## Fehlersuche
 
@@ -133,6 +132,7 @@ geladene.
 | „Authentifizierung abgelaufen" | Die angebotene Neuanmeldung in Home Assistant durchführen |
 | Fehler „authorization_pending" bei der Einrichtung | Zu früh auf „Senden" geklickt; auf der BMW-Seite bestätigen und erneut senden |
 | Keine Verbindung zum Stream | Port 9000 ausgehend gesperrt (Firewall) |
+| Home Assistant verlangt nach einem Internetausfall keine Neuanmeldung, lädt die Integration aber nicht | Sie versucht es von selbst erneut, sobald BMW wieder erreichbar ist |
 | Neues Fahrzeug im BMW-Konto erscheint nicht | Die Fahrzeugliste wird bei der Einrichtung gespeichert: Integration entfernen und neu hinzufügen |
 
 Ausführliches Log in `configuration.yaml`:
@@ -150,9 +150,22 @@ Achtung: Das Log enthält dann Fahrgestellnummer und Standort.
 * Nur lesend, keine Fernfunktionen.
 * Unbekannte Datenpunkte werden verworfen (siehe oben).
 * Nach einer Erneuerung des Zugangstokens (etwa alle 50 Minuten) baut die
-  Integration die Stream-Verbindung neu auf. Das kann Home Assistant für
-  einige Sekunden ausbremsen.
-* Es gibt keine automatischen Tests.
+  Integration die Stream-Verbindung neu auf; in dieser kurzen Zeit kommen
+  keine Daten an.
+* Bricht die Stream-Verbindung dauerhaft ab, stellt die Integration sie nach
+  spätestens zehn Minuten wieder her.
+* Die Tests laufen gegen ein nachgebildetes BMW-Konto. Im echten Betrieb ist
+  nur ein BMW i4 erprobt.
+
+## Tests
+
+```sh
+pip install pytest-homeassistant-custom-component "paho-mqtt>=2.0.0"
+pytest
+```
+
+Die Tests starten eine Home-Assistant-Testinstanz und ersetzen Anmeldung und
+Stream durch Attrappen. Sie ersetzen keinen Test mit einem echten Fahrzeug.
 
 ## Herkunft und Lizenz
 

@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import logging
+from datetime import date, datetime, timezone
 from typing import Any
 
-from homeassistant.components.sensor import RestoreSensor, SensorEntity
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import BMWCarDataCoordinator
@@ -134,6 +137,29 @@ async def async_setup_entry(
     )
 
 
+def _to_datetime(value: Any) -> datetime | None:
+    """Convert what BMW sends (ISO text or epoch) into an aware datetime."""
+    if isinstance(value, datetime):
+        result: datetime | None = value
+    elif isinstance(value, bool) or isinstance(value, date):
+        return None
+    elif isinstance(value, (int, float)):
+        try:
+            # epoch in seconds, or in milliseconds
+            result = dt_util.utc_from_timestamp(value / 1000 if value > 1e11 else value)
+        except (OverflowError, OSError, ValueError):
+            return None
+    elif isinstance(value, str):
+        result = dt_util.parse_datetime(value)
+    else:
+        return None
+    if result is None:
+        return None
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=timezone.utc)
+    return result
+
+
 class BMWSensor(RestoreSensor, SensorEntity):
     """BMW sensor with explicit type from DESCRIPTOR_MAP and state restoration.
 
@@ -245,7 +271,11 @@ class BMWSensor(RestoreSensor, SensorEntity):
             and isinstance(value, (int, float))
             and not self.coordinator.is_seeded(self.vin, self.descriptor)
         ):
-            value = value * self.meta.value_multiplier
+            value = round(value * self.meta.value_multiplier, 3)
+
+        # HA accepts only datetime objects for timestamp sensors
+        if self.meta.numeric and self.meta.device_class == SensorDeviceClass.TIMESTAMP:
+            return _to_datetime(value)
 
         return value
 
