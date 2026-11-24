@@ -2,7 +2,7 @@
 
 Key points:
 - MQTT v5.0 with clean session
-- QoS 1 (NOT 0)
+- BMW delivers with QoS 0, whatever is requested
 - Username = GCID, Password = id_token
 - Topic format: <GCID>/<VIN> (specific, not wildcard with #)
 - Reconnect every ~45 min when token expires
@@ -149,7 +149,7 @@ class BMWStream:
             self._disconnect_count = 0
             _LOGGER.info("✓ Connected to BMW MQTT (gcid=%s)", self.gcid)
 
-            # Subscribe to specific VIN topics with QoS 1 (CRITICAL!)
+            # Subscribe per vehicle (BMW delivers with QoS 0 in any case)
             # Format: <GCID>/<VIN> - one subscription per vehicle
             if self.vins:
                 for vin in self.vins:
@@ -383,7 +383,7 @@ class BMWStream:
         - Clean session = True
         - GCID as client_id and username
         - id_token as password
-        - QoS 1 subscriptions
+        - one connection per account (GCID) at a time
         - TLS 1.3
         """
         try:
@@ -401,7 +401,8 @@ class BMWStream:
             connect_properties.SessionExpiryInterval = 0  # No persistent session
 
             # Auto-reconnect with backoff
-            self._client.reconnect_delay_set(min_delay=5, max_delay=300)
+            # BMW rate-limits rapid connection attempts (one-minute window)
+            self._client.reconnect_delay_set(min_delay=30, max_delay=300)
 
             # TLS 1.3 (required by BMW)
             ssl_context = ssl.create_default_context()

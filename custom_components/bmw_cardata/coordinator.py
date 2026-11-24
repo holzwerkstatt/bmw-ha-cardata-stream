@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -16,6 +17,9 @@ from .api import BMWApi, BMWApiError, BMWRateLimitError
 from .auth import BMWAuth, BMWAuthError, BMWAuthTransientError
 from .const import (
     CONF_CLIENT_ID,
+    CONF_CONTAINER_ID,
+    CONTAINER_NAME,
+    CONTAINER_PURPOSE,
     CONF_GCID,
     CONF_REFRESH_TOKEN,
     CONF_VEHICLE_INFO,
@@ -24,9 +28,19 @@ from .const import (
     TOKEN_REFRESH_INTERVAL,
     WATCHDOG_INTERVAL_MINUTES,
 )
+from .descriptors import CONTAINER_DESCRIPTORS
 from .stream import BMWStream
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _model_of(info: dict[str, Any]) -> str | None:
+    """Model name from BMW's basic data ("modelName"; "model" in old caches)."""
+    for key in ("modelName", "model", "series"):
+        value = info.get(key)
+        if value and str(value) not in ("Unknown", "Unknown Model"):
+            return str(value)
+    return None
 
 
 class BMWCarDataCoordinator(DataUpdateCoordinator):
@@ -146,8 +160,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             # No cached VINs - must call API
             try:
                 _LOGGER.info("Fetching vehicle mappings from BMW API...")
-                mappings = await self.api.get_vehicle_mappings()
-                self.vins = [m.get("vin") for m in mappings if m.get("vin")]
+                self.vins = await self.api.get_primary_vins()
                 _LOGGER.info("Found %d vehicles: %s", len(self.vins), self.vins)
 
                 # Save to config entry so we don't need API next time
@@ -162,7 +175,9 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
         # Get basic data ONLY for vehicles we don't have cached info for
         for vin in self.vins:
-            if vin in self.vehicle_info:
+            if self.vehicle_info.get(vin, {}).get("brand") and _model_of(
+                self.vehicle_info[vin]
+            ):
                 continue  # Skip - we have cached info
 
             try:
@@ -173,17 +188,19 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                     "Vehicle %s: %s %s",
                     vin,
                     basic_data.get("brand", "Unknown"),
-                    basic_data.get("model", "Unknown"),
+                    _model_of(basic_data) or "Unknown",
                 )
             except BMWApiError as err:
                 _LOGGER.warning("Failed to get basic data for %s: %s", vin, err)
-                self.vehicle_info[vin] = {"model": "Unknown", "brand": "BMW"}
+                # not cached: it is fetched again on the next start
+                self.vehicle_info.setdefault(vin, {})
 
         # Save vehicle_info to config entry for future restarts
-        if self.vehicle_info:
+        known = {vin: info for vin, info in self.vehicle_info.items() if info}
+        if known:
             self.hass.config_entries.async_update_entry(
                 self.entry,
-                data={**self.entry.data, CONF_VEHICLE_INFO: self.vehicle_info},
+                data={**self.entry.data, CONF_VEHICLE_INFO: known},
             )
 
         # Start MQTT stream (no API quota used)
@@ -361,41 +378,96 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("New descriptors detected for %s, triggering discovery", vin)
             async_dispatcher_send(self.hass, f"{DOMAIN}_new_descriptors")
 
+    async def _ensure_container(self, replace: str | None = None) -> str | None:
+        """Return the id of the REST container, creating it if needed.
+
+        The id is stored in the config entry, so this normally costs no API
+        call. `replace` names an id BMW no longer accepts.
+        """
+        container_id = self.entry.data.get(CONF_CONTAINER_ID)
+        if container_id and container_id != replace:
+            return container_id
+
+        container_id = None
+        for container in await self.api.list_containers():
+            if (
+                isinstance(container, dict)
+                and container.get("name") == CONTAINER_NAME
+                and container.get("state", "ACTIVE") == "ACTIVE"
+                and container.get("containerId")
+                and container.get("containerId") != replace
+            ):
+                container_id = container["containerId"]
+                break
+
+        if container_id is None:
+            created = await self.api.create_container(
+                CONTAINER_NAME, CONTAINER_PURPOSE, CONTAINER_DESCRIPTORS
+            )
+            container_id = created.get("containerId")
+            if container_id:
+                _LOGGER.info("Created BMW CarData container %s", container_id)
+
+        if not container_id:
+            _LOGGER.error("BMW did not return a container id")
+            return None
+
+        self.hass.config_entries.async_update_entry(
+            self.entry, data={**self.entry.data, CONF_CONTAINER_ID: container_id}
+        )
+        return container_id
+
     async def _fetch_all_telematic_data(self) -> None:
-        """Fetch telematic data via REST API for all VINs."""
+        """Fetch telematic data via REST API for all VINs (uses API quota)."""
+        try:
+            container_id = await self._ensure_container()
+        except BMWRateLimitError:
+            _LOGGER.warning("Rate limit hit, skipping fetch")
+            return
+        except BMWApiError as err:
+            _LOGGER.error("Could not prepare the BMW CarData container: %s", err)
+            return
+        if not container_id:
+            return
+
         for vin in self.vins:
             try:
-                data = await self.api.get_telematic_data(vin)
+                try:
+                    data = await self.api.get_telematic_data(vin, container_id)
+                except BMWRateLimitError:
+                    raise
+                except BMWApiError as err:
+                    if err.status not in (400, 403):
+                        raise
+                    # the stored container is gone or not ours any more
+                    _LOGGER.warning(
+                        "BMW rejected container %s (%s) - creating a new one",
+                        container_id,
+                        err,
+                    )
+                    container_id = await self._ensure_container(replace=container_id)
+                    if not container_id:
+                        return
+                    data = await self.api.get_telematic_data(vin, container_id)
 
                 if not data:
                     _LOGGER.warning("Empty telematic data response for %s", vin)
                     continue
 
-                if vin not in self.vehicle_data:
-                    self.vehicle_data[vin] = {}
-
-                _LOGGER.info(
-                    "Telematic API response for %s structure: %s",
-                    vin,
-                    self._describe_structure(data),
-                )
-
-                # Try multiple response formats
-                count = self._parse_telematic_response(vin, data)
-
-                if count > 0:
+                parsed = self._parse_telematic_response(data)
+                if parsed:
                     _LOGGER.info(
-                        "✓ Parsed %d descriptors from telematic API for %s",
-                        count,
+                        "Parsed %d descriptors from telematic API for %s",
+                        len(parsed),
                         vin,
                     )
-                    # Dispatch with discovery flag
-                    self._dispatch_update(vin, had_new_descriptors=True)
+                    # same path as the stream: keeps last values on null
+                    self._apply_stream_message(vin, parsed)
                 else:
                     _LOGGER.warning(
-                        "No descriptors found in API response for %s. Full response: %s",
+                        "No descriptors found in API response for %s (structure: %s)",
                         vin,
-                        str(data)[:500],
+                        self._describe_structure(data),
                     )
 
             except BMWRateLimitError:
@@ -404,8 +476,12 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             except BMWApiError as err:
                 _LOGGER.warning("Failed to fetch telematic data for %s: %s", vin, err)
 
-    def _parse_telematic_response(self, vin: str, data: dict[str, Any]) -> int:
-        """Parse telematic data response - supports multiple formats."""
+    def _parse_telematic_response(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Parse a telematic data response into {descriptor: {value, unit, timestamp}}.
+
+        Format 2 is the one BMW documents; the others are kept as fallbacks.
+        """
+        parsed: dict[str, Any] = {}
         count = 0
 
         # Format 1: {"telematicData": [{"descriptor": ..., "value": ...}]}
@@ -415,25 +491,25 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 if isinstance(entry, dict):
                     descriptor = entry.get("descriptor")
                     if descriptor:
-                        self.vehicle_data[vin][descriptor] = {
+                        parsed[descriptor] = {
                             "value": entry.get("value"),
                             "timestamp": entry.get("timestamp"),
                             "unit": entry.get("unit"),
                         }
                         count += 1
             if count > 0:
-                return count
+                return parsed
 
         # Format 2: {"telematicData": {descriptor: {value, ...}}}
         if isinstance(telematic, dict):
             for descriptor, value_obj in telematic.items():
                 if isinstance(value_obj, dict):
-                    self.vehicle_data[vin][descriptor] = value_obj
+                    parsed[descriptor] = value_obj
                 else:
-                    self.vehicle_data[vin][descriptor] = {"value": value_obj}
+                    parsed[descriptor] = {"value": value_obj}
                 count += 1
             if count > 0:
-                return count
+                return parsed
 
         # Format 3: {"data": [...]}
         data_list = data.get("data")
@@ -442,14 +518,14 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 if isinstance(entry, dict):
                     descriptor = entry.get("descriptor") or entry.get("name")
                     if descriptor:
-                        self.vehicle_data[vin][descriptor] = {
+                        parsed[descriptor] = {
                             "value": entry.get("value"),
                             "timestamp": entry.get("timestamp"),
                             "unit": entry.get("unit"),
                         }
                         count += 1
             if count > 0:
-                return count
+                return parsed
 
         # Format 4: top-level keys are descriptors
         for key, value in data.items():
@@ -457,12 +533,12 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 continue
             if "." in key:
                 if isinstance(value, dict):
-                    self.vehicle_data[vin][key] = value
+                    parsed[key] = value
                 else:
-                    self.vehicle_data[vin][key] = {"value": value}
+                    parsed[key] = {"value": value}
                 count += 1
 
-        return count
+        return parsed
 
     def _describe_structure(self, payload: Any, max_depth: int = 2) -> str:
         """Describe payload structure for debugging."""
@@ -527,6 +603,19 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             if self.stream:
                 await self.hass.async_add_executor_job(self.stream.disconnect)
                 self.stream = None
+
+    def device_info(self, vin: str) -> DeviceInfo:
+        """Device description shared by all entities of a vehicle."""
+        info = self.vehicle_info.get(vin) or {}
+        brand = info.get("brand") or "BMW"
+        model = _model_of(info) or "Unknown Model"
+        return DeviceInfo(
+            identifiers={(DOMAIN, vin)},
+            name=f"{brand} {model}",
+            manufacturer=brand,
+            model=model,
+            serial_number=vin,
+        )
 
     def get_value(self, vin: str, descriptor: str) -> Any:
         """Get the latest value for a descriptor."""

@@ -24,6 +24,10 @@ _LOGGER = logging.getLogger(__name__)
 
 SIGNAL_NEW_DESCRIPTORS = f"{DOMAIN}_new_descriptors"
 
+_TRUE_TEXTS = frozenset(
+    {"true", "1", "asn_istrue", "direct_chg_once_active", "ac_limit_active"}
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -148,17 +152,7 @@ class BMWBinarySensor(BinarySensorEntity, RestoreEntity):
 
     def _build_device_info(self) -> DeviceInfo:
         """Build device info."""
-        info = self.coordinator.vehicle_info.get(self.vin, {})
-        model = info.get("model", "Unknown Model")
-        brand = info.get("brand", "BMW")
-
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.vin)},
-            name=f"{brand} {model}",
-            manufacturer=brand,
-            model=model,
-            serial_number=self.vin,
-        )
+        return self.coordinator.device_info(self.vin)
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to updates and restore last known state."""
@@ -216,9 +210,13 @@ class BMWBinarySensor(BinarySensorEntity, RestoreEntity):
         if self.meta.true_value is not None:
             if value == self.meta.true_value:
                 return True
-            # other models may send text ("true", "1") instead of the raw type
+            # BMW also sends text for booleans: "true" over REST, and codes
+            # such as "ASN_isTrue" or "AC_LIMIT_ACTIVE" (see BMW's catalogue)
             if isinstance(value, str) and not isinstance(self.meta.true_value, str):
-                return value.strip().lower() == str(self.meta.true_value).lower()
+                text = value.strip().lower()
+                if isinstance(self.meta.true_value, bool):
+                    return text in _TRUE_TEXTS
+                return text == str(self.meta.true_value).lower()
             return False
 
         # Boolean

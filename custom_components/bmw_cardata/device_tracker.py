@@ -62,17 +62,7 @@ class BMWDeviceTracker(TrackerEntity, RestoreEntity):
 
     def _build_device_info(self) -> DeviceInfo:
         """Build device info."""
-        info = self.coordinator.vehicle_info.get(self.vin, {})
-        model = info.get("model", "Unknown Model")
-        brand = info.get("brand", "BMW")
-
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.vin)},
-            name=f"{brand} {model}",
-            manufacturer=brand,
-            model=model,
-            serial_number=self.vin,
-        )
+        return self.coordinator.device_info(self.vin)
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to updates and restore the last known position."""

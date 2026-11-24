@@ -137,6 +137,25 @@ async def async_setup_entry(
     )
 
 
+_UNIT_FACTORS: dict[tuple[str, str], float] = {
+    ("w", "kw"): 0.001,
+}
+
+
+def _to_number(value: str) -> int | float | str:
+    """Turn numeric text into a number; anything else is returned unchanged."""
+    text = value.strip()
+    try:
+        return int(text)
+    except ValueError:
+        pass
+    try:
+        number = float(text)
+    except ValueError:
+        return value
+    return number if number == number and abs(number) != float("inf") else value
+
+
 def _to_datetime(value: Any) -> datetime | None:
     """Convert what BMW sends (ISO text or epoch) into an aware datetime."""
     if isinstance(value, datetime):
@@ -210,17 +229,7 @@ class BMWSensor(RestoreSensor, SensorEntity):
 
     def _build_device_info(self) -> DeviceInfo:
         """Build device info."""
-        info = self.coordinator.vehicle_info.get(self.vin, {})
-        model = info.get("model", "Unknown Model")
-        brand = info.get("brand", "BMW")
-
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.vin)},
-            name=f"{brand} {model}",
-            manufacturer=brand,
-            model=model,
-            serial_number=self.vin,
-        )
+        return self.coordinator.device_info(self.vin)
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to updates and restore last known value."""
@@ -264,20 +273,37 @@ class BMWSensor(RestoreSensor, SensorEntity):
         if value is None:
             return None
 
-        # Apply multiplier if defined (e.g. kPa→bar for tire pressure)
-        # Skip multiplier if already applied (restored value is already converted)
-        if (
-            self.meta.value_multiplier is not None
-            and isinstance(value, (int, float))
-            and not self.coordinator.is_seeded(self.vin, self.descriptor)
-        ):
-            value = round(value * self.meta.value_multiplier, 3)
-
         # HA accepts only datetime objects for timestamp sensors
         if self.meta.numeric and self.meta.device_class == SensorDeviceClass.TIMESTAMP:
             return _to_datetime(value)
 
+        # The REST API delivers every value as text
+        if self.meta.numeric and isinstance(value, str):
+            value = _to_number(value)
+            if isinstance(value, str) and (self.meta.unit or self.meta.device_class):
+                return None   # "INVALID", "-NA-" ... on a numeric sensor
+
+        # Convert to the sensor's unit (kPa -> bar, W -> kW). A restored
+        # value is already converted.
+        if (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and not self.coordinator.is_seeded(self.vin, self.descriptor)
+        ):
+            factor = self._factor()
+            if factor != 1:
+                value = round(value * factor, 3)
+
         return value
+
+    def _factor(self) -> float:
+        """Factor from the unit BMW sends to the unit of this sensor."""
+        if self.meta.value_multiplier is not None:
+            return self.meta.value_multiplier
+        if self.meta.source_unit is None:
+            return 1
+        sent = self.coordinator.get_unit(self.vin, self.descriptor) or self.meta.source_unit
+        return _UNIT_FACTORS.get((str(sent).strip().lower(), str(self.meta.unit).lower()), 1)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

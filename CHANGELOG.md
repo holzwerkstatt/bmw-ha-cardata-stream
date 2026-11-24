@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.2.0
+
+Abgleich mit BMWs Leitfaden (Version 1.6), API-Beschreibung und Datenkatalog:
+
+* Dienst `fetch_data` legt den von BMW verlangten Container an und fragt damit ab; vorher konnte die Abfrage nicht funktionieren.
+* Der Modellname wird aus `modelName` gelesen; das Gerät hieß sonst „BMW Unknown Model".
+* Nur Fahrzeuge, bei denen das Konto Hauptnutzer ist, werden eingerichtet.
+* Werte, die BMW als Text liefert (REST), werden als Zahlen behandelt; „INVALID" ergibt „unbekannt" statt eines Fehlers.
+* Ladeleistung: Umrechnung von Watt in Kilowatt.
+* Binärsensoren verstehen BMWs Textcodes (`ASN_isTrue`, `AC_LIMIT_ACTIVE` …).
+* Mindestens 30 Sekunden Pause zwischen Verbindungsversuchen zum Stream.
+* Sieben Datenpunkte, die BMWs Katalog nicht (mehr) führt, bleiben aus dem Container heraus.
+
 ## 1.1.0
 
 * Kein Neuladen der Integration mehr bei jeder Token-Erneuerung (alle 50 Minuten).

@@ -15,6 +15,7 @@ CONF_TOKEN_EXPIRES_AT: Final = "token_expires_at"
 CONF_VINS: Final = "vins"
 CONF_VEHICLE_INFO: Final = "vehicle_info"
 CONF_DISABLE_API_POLLING: Final = "disable_api_polling"
+CONF_CONTAINER_ID: Final = "container_id"
 
 # BMW CarData OAuth endpoints
 BMW_AUTH_BASE: Final = "https://customer.bmwgroup.com/gcdm/oauth"
@@ -26,6 +27,12 @@ BMW_API_BASE: Final = "https://api-cardata.bmwgroup.com"
 BMW_VEHICLE_MAPPINGS_URL: Final = f"{BMW_API_BASE}/customers/vehicles/mappings"
 BMW_BASIC_DATA_URL: Final = f"{BMW_API_BASE}/customers/vehicles/{{vin}}/basicData"
 BMW_TELEMATIC_URL: Final = f"{BMW_API_BASE}/customers/vehicles/{{vin}}/telematicData"
+BMW_CONTAINERS_URL: Final = f"{BMW_API_BASE}/customers/containers"
+
+# REST data is only handed out for the keys of a "container" (BMW limit: 10
+# containers per account). The integration creates one with this name.
+CONTAINER_NAME: Final = "Home Assistant"
+CONTAINER_PURPOSE: Final = "Home Assistant bmw_cardata integration"
 
 # BMW MQTT Stream
 BMW_MQTT_HOST: Final = "customer.streaming-cardata.bmwgroup.com"

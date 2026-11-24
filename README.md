@@ -127,6 +127,10 @@ kurzen Fahrt.
 
 ## Entitäten
 
+Die Ladeleistung wird in kW angezeigt. BMW nennt im Katalog Watt als Einheit;
+die Integration rechnet um und richtet sich dabei nach der Einheit, die BMW
+mitsendet. Wirkt der Wert um den Faktor 1000 falsch, bitte melden.
+
 Das Gerät heißt wie Marke und Modell, die BMW meldet, zum Beispiel
 „BMW i4 eDrive40". Daraus bildet Home Assistant die Namen der Entitäten, etwa
 `sensor.bmw_i4_edrive40_soc`. Bei dir heißen sie entsprechend deinem
@@ -137,6 +141,13 @@ Fahrzeug. Die Sensornamen sind englisch.
 `bmw_cardata.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
 Jeder Aufruf verbraucht je Fahrzeug eine der 50 täglichen Abfragen. Sind
 mehrere BMW-Konten eingerichtet, fragt der Dienst alle ab.
+
+BMW gibt Daten über REST nur für einen sogenannten Container heraus, eine
+Liste von Datenpunkten im BMW-Konto. Beim ersten Aufruf legt die Integration
+dafür einen Container mit dem Namen „Home Assistant" an (zwei zusätzliche
+Abfragen) und verwendet ihn danach weiter. BMW erlaubt zehn Container je
+Konto. Einige Datenpunkte liefert BMW nur über den Stream oder nur über
+eigene Abfragen; sie fehlen in der REST-Antwort.
 
 ## Fehlersuche
 
@@ -167,6 +178,11 @@ Achtung: Das Log enthält dann Fahrgestellnummer und Standort.
 * Nach einer Erneuerung des Zugangstokens (etwa alle 50 Minuten) baut die
   Integration die Stream-Verbindung neu auf; in dieser kurzen Zeit kommen
   keine Daten an.
+* BMW erlaubt nur eine Stream-Verbindung je BMW-Konto. Läuft ein zweites
+  Programm am selben Konto (zum Beispiel evcc oder eine weitere
+  Home-Assistant-Instanz), werfen sich beide gegenseitig aus der Verbindung.
+* Mitnutzer eines Fahrzeugs erhalten von BMW keine Daten; eingerichtet werden
+  nur Fahrzeuge, bei denen das Konto Hauptnutzer ist.
 * Bricht die Stream-Verbindung dauerhaft ab, stellt die Integration sie nach
   spätestens zehn Minuten wieder her.
 * Die Tests laufen gegen ein nachgebildetes BMW-Konto. Im echten Betrieb ist

@@ -40,6 +40,9 @@ class DescriptorMeta:
     true_value: Any = None
     numeric: bool = True
     value_multiplier: float | None = None
+    # unit BMW delivers the value in, if it differs from `unit`
+    # (used when a message carries no unit of its own)
+    source_unit: str | None = None
 
 
 DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
@@ -187,6 +190,7 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         unit=UnitOfPower.KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:lightning-bolt",
+        source_unit="W",   # BMW catalogue: W
     ),
     "vehicle.powertrain.electric.battery.charging.estimatedTimeRemaining": DescriptorMeta(
         name="Charging Time Remaining (Estimated)",
@@ -795,6 +799,12 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         icon="mdi:account-wrench",
         numeric=False,
     ),
+    # spelling used in BMW's catalogue
+    "vehicle.sevice.preferredSevicePartner": DescriptorMeta(
+        name="Preferred Service Partner",
+        icon="mdi:account-wrench",
+        numeric=False,
+    ),
 
     # ================================================================
     # COMBUSTION ENGINE (PHEV)
@@ -833,6 +843,26 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         numeric=False,
     ),
 }
+
+
+# Listed above, but not (or no longer) part of BMW's telematics data catalogue
+# (checked 11/2026). BMW rejects a container that names an unknown key, so
+# these are left out of the REST container.
+NOT_IN_CATALOGUE: frozenset[str] = frozenset(
+    {
+        "vehicle.powertrain.electric.battery.stateOfCharge.percent",
+        "vehicle.powertrain.electric.battery.charging.status",
+        "vehicle.powertrain.electric.battery.charging.estimatedTimeRemaining",
+        "vehicle.powertrain.electric.battery.charging.targetCompletionTime",
+        "vehicle.powertrain.electric.battery.charging.connector.locked",
+        "vehicle.powertrain.electric.battery.charging.energyTotal",
+        "vehicle.service.preferredSevicePartner",
+    }
+)
+
+CONTAINER_DESCRIPTORS: list[str] = [
+    descriptor for descriptor in DESCRIPTOR_MAP if descriptor not in NOT_IN_CATALOGUE
+]
 
 
 def humanize_descriptor(descriptor: str) -> str:

@@ -95,8 +95,7 @@ class BMWCarDataConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 vins = []
                 try:
-                    mappings = await api.get_vehicle_mappings()
-                    vins = [m.get("vin") for m in mappings if m.get("vin")]
+                    vins = await api.get_primary_vins()
                     _LOGGER.info("Discovered %d vehicles", len(vins))
                 except Exception as err:
                     _LOGGER.warning("Could not get vehicles yet: %s", err)

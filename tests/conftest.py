@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.bmw_cardata.api import BMWApi, BMWApiError
 from custom_components.bmw_cardata.auth import BMWAuth
 from custom_components.bmw_cardata.const import DOMAIN
 
@@ -103,8 +104,46 @@ def entry(hass):
             "refresh_token": "refresh0",
             "gcid": "gcid-1",
             "vins": [VIN],
-            "vehicle_info": {VIN: {"brand": "BMW", "model": "i4"}},
+            "vehicle_info": {VIN: {"brand": "BMW", "modelName": "i4 eDrive40"}},
         },
     )
     config_entry.add_to_hass(hass)
     return config_entry
+
+
+class FakeApi:
+    """Replaces the HTTP layer of BMWApi; answers like BMW's API description."""
+
+    def __init__(self):
+        self.calls: list[tuple] = []
+        self.containers: list[dict] = []
+        self.telematic: dict = {}
+        self.reject_container: str | None = None
+        self.mappings: list | dict = []
+
+    async def request(self, api, method, url, json_data=None, params=None):
+        self.calls.append((method, url.split("bmwgroup.com")[-1], params, json_data))
+        if url.endswith("/customers/containers") and method == "GET":
+            return {"containers": self.containers}
+        if url.endswith("/customers/containers") and method == "POST":
+            new = {"containerId": f"C{len(self.containers) + 1:012d}", "state": "ACTIVE", **json_data}
+            self.containers.append(new)
+            return new
+        if url.endswith("/telematicData"):
+            if params["containerId"] == self.reject_container:
+                raise BMWApiError("API request failed: HTTP 403", status=403)
+            return {"telematicData": self.telematic}
+        if url.endswith("/mappings"):
+            return self.mappings
+        raise AssertionError(f"unexpected request {method} {url}")
+
+
+@pytest.fixture
+def api():
+    fake = FakeApi()
+
+    async def _request(self, method, url, json_data=None, params=None):
+        return await fake.request(self, method, url, json_data, params)
+
+    with patch.object(BMWApi, "_make_request", _request):
+        yield fake
