@@ -1,8 +1,5 @@
 """BMW CarData MQTT Stream client.
 
-Based on the working implementation from whi-tw/bmw-cardata-streaming-poc
-and dj0abr/bmw-mqtt-bridge.
-
 Key points:
 - MQTT v5.0 with clean session
 - QoS 1 (NOT 0)
@@ -381,7 +378,7 @@ class BMWStream:
     def connect(self) -> bool:
         """Connect to BMW MQTT (blocking).
 
-        Per working implementations:
+        Connection parameters:
         - MQTT v5
         - Clean session = True
         - GCID as client_id and username

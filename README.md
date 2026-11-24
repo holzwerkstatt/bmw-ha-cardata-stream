@@ -171,13 +171,6 @@ Stream durch Attrappen. Sie ersetzen keinen Test mit einem echten Fahrzeug.
 ## Herkunft und Lizenz
 
 Eigene Umsetzung. Die Datenpunkte stammen aus der BMW-Dokumentation zu
-CarData (<https://bmw-cardata.bmwgroup.com>). Für das Verständnis von
-Anmeldung und Stream-Verbindung wurden diese Projekte herangezogen:
-
-* [kvanbiesen/bmw-cardata-ha](https://github.com/kvanbiesen/bmw-cardata-ha) (BSD-2-Clause)
-* [JjyKsi/bmw-cardata-ha](https://github.com/JjyKsi/bmw-cardata-ha)
-* [evcc](https://github.com/evcc-io/evcc) (MIT)
-* [dj0abr/bmw-mqtt-bridge](https://github.com/dj0abr/bmw-mqtt-bridge) (MIT)
-* [whi-tw/bmw-cardata-streaming-poc](https://github.com/whi-tw/bmw-cardata-streaming-poc)
+CarData (<https://bmw-cardata.bmwgroup.com>).
 
 Lizenz: MIT, siehe [LICENSE](LICENSE). BMW und Mini sind Marken der BMW AG.
