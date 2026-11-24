@@ -33,7 +33,20 @@ und wird von BMW weder unterstützt noch geprüft.
 * **Begrenztes Kontingent.** BMW erlaubt 50 Abfragen pro Tag über die
   REST-Schnittstelle. Der Dienst `bmw_cardata.fetch_data` verbraucht davon.
 
+* **Dein Vertrag mit BMW.** Du nutzt BMW CarData mit deinem eigenen
+  BMW-Konto und deiner eigenen Client-ID. Es gelten die Bedingungen, die du
+  dafür im BMW-Portal akzeptiert hast; für deren Einhaltung bist du selbst
+  verantwortlich.
+
 Wenn du damit nicht einverstanden bist, installiere die Integration nicht.
+
+### Kein Support
+
+Es gibt keinen Anspruch auf Hilfe, Fehlerbehebung oder Weiterentwicklung.
+Fehlermeldungen und Fragen auf GitHub lese ich nur gelegentlich und
+beantworte sie nicht zuverlässig. Wünsche nach Unterstützung weiterer Modelle
+kann ich mangels Fahrzeug nicht prüfen. Wer etwas braucht, darf den Code
+gemäß Lizenz selbst anpassen.
 
 ## Was die Integration kann
 
@@ -56,7 +69,8 @@ deshalb vermutlich Sensoren.
 
 ## Voraussetzungen
 
-* Home Assistant 2025.3 oder neuer
+* Home Assistant 2025.3 oder neuer (im Betrieb getestet mit 2026.11, die
+  automatischen Tests laufen mit 2026.2)
 * Ein BMW oder Mini mit aktivem ConnectedDrive-Vertrag in der EU
 * Ein BMW-Konto, in dem das Fahrzeug als Hauptnutzer eingetragen ist
 * Ausgehende Verbindungen von Home Assistant zu `customer.bmwgroup.com`,
