@@ -52,7 +52,7 @@ gemäß Lizenz selbst anpassen.
 
 | Bereich | Umfang |
 |---|---|
-| Sensoren | rund 120 bekannte Datenpunkte, davon etwa 30 als Binärsensoren (Türen, Fenster, Laden …) |
+| Sensoren | alle rund 290 Datenpunkte aus BMWs Datenkatalog, davon knapp 70 als Binärsensoren (Türen, Fenster, Laden …) |
 | Standort | ein `device_tracker` je Fahrzeug |
 | Übertragung | MQTT-Stream von BMW (laufend); die REST-Abfrage läuft nur auf Anforderung über den Dienst |
 | Anmeldung | Gerätecode-Verfahren von BMW, kein Passwort in Home Assistant |
@@ -61,11 +61,17 @@ gemäß Lizenz selbst anpassen.
 Ein Sensor entsteht erst, wenn BMW den zugehörigen Datenpunkt zum ersten Mal
 gesendet hat. Welche das sind, hängt vom Modell ab.
 
-**Datenpunkte, die die Integration nicht kennt, werden verworfen.** Die Liste
-steht in `custom_components/bmw_cardata/descriptors.py`. Die Datenpunkte
-stammen aus der BMW-Dokumentation zu CarData; ausgewählt und geprüft wurden
-sie mit einem BMW i4. Bei anderen Modellen, vor allem Verbrennern, fehlen
-deshalb vermutlich Sensoren.
+**Welche Datenpunkte unterstützt werden.** Die Integration kennt alle
+Datenpunkte aus BMWs Telematikdatenkatalog (Stand November 2026), also auch
+die für Verbrenner, Plug-in-Hybride und Mini. Rund 120 davon haben von Hand
+gewählte Namen, Einheiten und Symbole und sind mit einem BMW i4 geprüft. Die
+übrigen sind automatisch aus dem Katalog erzeugt: Ihr Name ergibt sich aus
+dem technischen Pfad (zum Beispiel „Drivetrain Fuel System Remaining Fuel"),
+Einheit und Typ stammen aus dem Katalog. Sie sind ungetestet.
+
+Sendet BMW einen Datenpunkt, der noch in keiner Liste steht, legt die
+Integration dafür einen einfachen Textsensor an. Neue Daten von BMW
+erscheinen so ohne Update.
 
 ## Voraussetzungen
 
@@ -154,7 +160,8 @@ eigene Abfragen; sie fehlen in der REST-Antwort.
 | Symptom | Ursache / Abhilfe |
 |---|---|
 | Keine oder wenige Sensoren | Im BMW-Portal sind keine oder wenige Datenpunkte für den Stream ausgewählt; oder das Fahrzeug hat noch nichts gesendet |
-| Ein erwarteter Sensor fehlt dauerhaft | Der Datenpunkt steht nicht in `descriptors.py` |
+| Ein erwarteter Sensor fehlt dauerhaft | Der Datenpunkt ist im BMW-Portal nicht für den Stream ausgewählt, oder das Fahrzeug liefert ihn nicht |
+| Ein Binärsensor zeigt „unbekannt" | BMW sendet einen Textcode, den die Integration nicht kennt; den Rohwert bitte melden (er steht im Debug-Log) |
 | „Authentifizierung abgelaufen" | Die angebotene Neuanmeldung in Home Assistant durchführen |
 | Fehler „authorization_pending" bei der Einrichtung | Zu früh auf „Senden" geklickt; auf der BMW-Seite bestätigen und erneut senden |
 | Keine Verbindung zum Stream | Port 9000 ausgehend gesperrt (Firewall) |
@@ -174,7 +181,8 @@ Achtung: Das Log enthält dann Fahrgestellnummer und Standort.
 ## Bekannte Einschränkungen
 
 * Nur lesend, keine Fernfunktionen.
-* Unbekannte Datenpunkte werden verworfen (siehe oben).
+* Die automatisch aus dem Katalog erzeugten Sensoren sind ungetestet; Typ
+  oder Einheit können im Einzelfall nicht passen.
 * Nach einer Erneuerung des Zugangstokens (etwa alle 50 Minuten) baut die
   Integration die Stream-Verbindung neu auf; in dieser kurzen Zeit kommen
   keine Daten an.
@@ -194,6 +202,9 @@ Achtung: Das Log enthält dann Fahrgestellnummer und Standort.
 pip install pytest-homeassistant-custom-component "paho-mqtt>=2.0.0"
 pytest
 ```
+
+Den Katalog aktualisiert `python3 tools/update_catalogue.py`; das Skript ruft
+BMWs öffentlichen Katalog ab und schreibt `catalogue.py` neu.
 
 Die Tests starten eine Home-Assistant-Testinstanz und ersetzen Anmeldung und
 Stream durch Attrappen. Sie ersetzen keinen Test mit einem echten Fahrzeug.

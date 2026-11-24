@@ -12,6 +12,8 @@ from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from .catalogue import CATALOGUE
+
 from homeassistant.const import (
     PERCENTAGE,
     UnitOfElectricCurrent,
@@ -845,26 +847,6 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
 }
 
 
-# Listed above, but not (or no longer) part of BMW's telematics data catalogue
-# (checked 11/2026). BMW rejects a container that names an unknown key, so
-# these are left out of the REST container.
-NOT_IN_CATALOGUE: frozenset[str] = frozenset(
-    {
-        "vehicle.powertrain.electric.battery.stateOfCharge.percent",
-        "vehicle.powertrain.electric.battery.charging.status",
-        "vehicle.powertrain.electric.battery.charging.estimatedTimeRemaining",
-        "vehicle.powertrain.electric.battery.charging.targetCompletionTime",
-        "vehicle.powertrain.electric.battery.charging.connector.locked",
-        "vehicle.powertrain.electric.battery.charging.energyTotal",
-        "vehicle.service.preferredSevicePartner",
-    }
-)
-
-CONTAINER_DESCRIPTORS: list[str] = [
-    descriptor for descriptor in DESCRIPTOR_MAP if descriptor not in NOT_IN_CATALOGUE
-]
-
-
 def humanize_descriptor(descriptor: str) -> str:
     """Convert descriptor path to human-readable name (fallback)."""
     if descriptor.startswith("vehicle."):
@@ -888,10 +870,96 @@ def descriptor_to_key(descriptor: str) -> str:
     if descriptor.startswith("vehicle."):
         descriptor = descriptor[len("vehicle."):]
 
-    key = descriptor.replace(".", "_").lower()
-    if len(key) > 80:
-        key = key[:80]
-    return key
+    # not shortened: long catalogue paths differ only at their end
+    return descriptor.replace(".", "_").lower()
+
+
+# Listed above, but not (or no longer) part of BMW's telematics data catalogue
+# (checked 11/2026). BMW rejects a container that names an unknown key, so
+# these are left out of the REST container.
+NOT_IN_CATALOGUE: frozenset[str] = frozenset(
+    descriptor for descriptor in DESCRIPTOR_MAP if descriptor not in CATALOGUE
+)
+
+# Catalogue entries that are lists, files or served by dedicated endpoints:
+# no sensor is created for them.
+NO_ENTITY: frozenset[str] = frozenset(
+    {
+        "vehicle.look.image",
+        "vehicle.vehicleIdentification.basicVehicleData",
+        "vehicle.vehicleIdentification.connectedDriveContractList",
+        "vehicle.powertrain.electric.battery.charging.history.sessionsList",
+        "vehicle.powertrain.electric.battery.charging.settingsList",
+        "vehicle.chassis.axle.wheel.tire.diagnosis",
+    }
+)
+
+_NUMERIC_TYPES = frozenset(
+    {"float", "double", "uint8", "uint16", "uint32", "int8", "int16", "int32"}
+)
+
+# catalogue unit -> (unit, device class, state class)
+_MEASUREMENT = SensorStateClass.MEASUREMENT
+_UNITS: dict[str, tuple[str, Any, Any]] = {
+    "percent": (PERCENTAGE, None, _MEASUREMENT),
+    "%": (PERCENTAGE, None, _MEASUREMENT),
+    "km": (UnitOfLength.KILOMETERS, SensorDeviceClass.DISTANCE, None),
+    "kwh": (UnitOfEnergy.KILO_WATT_HOUR, SensorDeviceClass.ENERGY, None),
+    "kw": (UnitOfPower.KILO_WATT, SensorDeviceClass.POWER, _MEASUREMENT),
+    "w": (UnitOfPower.WATT, SensorDeviceClass.POWER, _MEASUREMENT),
+    "v": (UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, _MEASUREMENT),
+    "a": (UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, _MEASUREMENT),
+    "celsius": (UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, _MEASUREMENT),
+    "kpa": (UnitOfPressure.KPA, SensorDeviceClass.PRESSURE, _MEASUREMENT),
+    "km/h": (UnitOfSpeed.KILOMETERS_PER_HOUR, SensorDeviceClass.SPEED, _MEASUREMENT),
+    "min": (UnitOfTime.MINUTES, SensorDeviceClass.DURATION, None),
+    "h": (UnitOfTime.HOURS, SensorDeviceClass.DURATION, None),
+    "s": (UnitOfTime.SECONDS, SensorDeviceClass.DURATION, None),
+    "l": (UnitOfVolume.LITERS, None, None),
+    "degrees": ("°", None, None),
+}
+
+_BINARY_CLASSES: tuple[tuple[str, Any], ...] = (
+    (".isPlugged", BinarySensorDeviceClass.PLUG),
+    (".isOpen", BinarySensorDeviceClass.OPENING),
+)
+
+
+def _meta_from_catalogue(descriptor: str, unit: str | None, datatype: str | None) -> DescriptorMeta:
+    """Sensor definition for a catalogue entry without a hand-written one."""
+    name = humanize_descriptor(descriptor)
+    if datatype == "boolean":
+        device_class = next(
+            (cls for suffix, cls in _BINARY_CLASSES if descriptor.endswith(suffix)), None
+        )
+        return DescriptorMeta(
+            name=name, entity_type="binary_sensor", device_class=device_class, numeric=False
+        )
+    if datatype in _NUMERIC_TYPES or (unit and datatype is None):
+        mapped = _UNITS.get((unit or "").lower())
+        if mapped:
+            return DescriptorMeta(
+                name=name, unit=mapped[0], device_class=mapped[1], state_class=mapped[2]
+            )
+        return DescriptorMeta(name=name, unit=unit or None)   # "stars", "weeks" or none
+    return DescriptorMeta(name=name, numeric=False)
+
+
+def register_dynamic(descriptor: str, entity_type: str = "sensor") -> DescriptorMeta:
+    """Definition for a descriptor BMW sends that is in neither list.
+
+    It becomes a plain text sensor (or a binary sensor for true/false), named
+    after its path. That way new BMW data shows up without an update.
+    """
+    meta = DESCRIPTOR_MAP.get(descriptor)
+    if meta is None:
+        if entity_type not in ("sensor", "binary_sensor"):
+            entity_type = "sensor"
+        meta = DescriptorMeta(
+            name=humanize_descriptor(descriptor), entity_type=entity_type, numeric=False
+        )
+        DESCRIPTOR_MAP[descriptor] = meta
+    return meta
 
 
 def get_descriptor_meta(descriptor: str) -> DescriptorMeta | None:
@@ -900,3 +968,12 @@ def get_descriptor_meta(descriptor: str) -> DescriptorMeta | None:
     Returns None if descriptor is unknown.
     """
     return DESCRIPTOR_MAP.get(descriptor)
+
+
+# Everything else from BMW's catalogue (other models, combustion engines ...)
+for _descriptor, (_unit, _datatype) in CATALOGUE.items():
+    if _descriptor not in DESCRIPTOR_MAP and _descriptor not in NO_ENTITY:
+        DESCRIPTOR_MAP[_descriptor] = _meta_from_catalogue(_descriptor, _unit, _datatype)
+
+# Keys requested from the REST API (BMW rejects keys it does not know)
+CONTAINER_DESCRIPTORS: list[str] = sorted(CATALOGUE)

@@ -119,6 +119,7 @@ class FakeApi:
         self.containers: list[dict] = []
         self.telematic: dict = {}
         self.reject_container: str | None = None
+        self.created = 0
         self.mappings: list | dict = []
 
     async def request(self, api, method, url, json_data=None, params=None):
@@ -126,9 +127,13 @@ class FakeApi:
         if url.endswith("/customers/containers") and method == "GET":
             return {"containers": self.containers}
         if url.endswith("/customers/containers") and method == "POST":
-            new = {"containerId": f"C{len(self.containers) + 1:012d}", "state": "ACTIVE", **json_data}
+            self.created += 1
+            new = {"containerId": f"C{self.created:012d}", "state": "ACTIVE", **json_data}
             self.containers.append(new)
             return new
+        if "/customers/containers/" in url and method == "DELETE":
+            self.containers = [c for c in self.containers if c["containerId"] != url.rsplit("/", 1)[1]]
+            return None
         if url.endswith("/telematicData"):
             if params["containerId"] == self.reject_container:
                 raise BMWApiError("API request failed: HTTP 403", status=403)

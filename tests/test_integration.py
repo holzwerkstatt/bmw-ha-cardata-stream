@@ -225,7 +225,7 @@ async def test_fetch_data_uses_a_container(hass, entry, login, stream, api):
         ("GET", f"/customers/vehicles/{VIN}/telematicData")]
 
 
-async def test_fetch_data_reuses_and_replaces_containers(hass, entry, login, stream, api):
+async def test_fetch_data_replaces_own_containers(hass, entry, login, stream, api):
     api.containers = [
         {"containerId": "OTHER00000001", "name": "evcc", "state": "ACTIVE"},
         {"containerId": "OLD0000000001", "name": "Home Assistant", "state": "ACTIVE"},
@@ -233,17 +233,89 @@ async def test_fetch_data_reuses_and_replaces_containers(hass, entry, login, str
     api.telematic = {SOC: {"value": "55", "unit": "percent", "timestamp": None}}
     await _setup(hass, entry)
 
+    # first use: a container left by an earlier installation is replaced,
+    # somebody else's container is left alone
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
     await hass.async_block_till_done()
-    assert entry.data["container_id"] == "OLD0000000001"            # found, not created
-    assert not [c for c in api.calls if c[0] == "POST"]
+    first = entry.data["container_id"]
+    assert [c[:2] for c in api.calls][:3] == [
+        ("GET", "/customers/containers"),
+        ("DELETE", "/customers/containers/OLD0000000001"),
+        ("POST", "/customers/containers"),
+    ]
+    assert {c["containerId"] for c in api.containers} == {"OTHER00000001", first}
 
-    api.reject_container = "OLD0000000001"                          # deleted at BMW
+    # BMW no longer accepts ours: one new container, no listing
+    api.calls.clear()
+    api.reject_container = first
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
     await hass.async_block_till_done()
-    assert entry.data["container_id"] not in ("OLD0000000001", "OTHER00000001")
-    assert len([c for c in api.calls if c[0] == "POST"]) == 1
+    assert entry.data["container_id"] not in (first, "OTHER00000001")
+    assert [c[0] for c in api.calls] == ["GET", "POST", "GET"]
     assert float(_state(hass, "sensor", SOC).state) == 55
+
+    # an update changed the key list: old container deleted, new one created
+    api.calls.clear()
+    api.reject_container = None
+    second = entry.data["container_id"]
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "container_keys": "outdated"})
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+    await hass.async_block_till_done()
+    assert [c[:2] for c in api.calls][:2] == [
+        ("DELETE", f"/customers/containers/{second}"),
+        ("POST", "/customers/containers"),
+    ]
+    assert entry.data["container_id"] != second
+
+
+async def test_catalogue_descriptors_of_other_models(hass, entry, login, stream):
+    """Descriptors without a hand-written definition come from BMW's catalogue."""
+    tire_temp = "vehicle.chassis.axle.row1.wheel.left.tire.temperature"
+    fuel = "vehicle.drivetrain.fuelSystem.remainingFuel"
+    plugged = "vehicle.powertrain.tractionBattery.charging.port.anyPosition.isPlugged"
+    flap = "vehicle.body.flap.isLocked"
+    engine = "vehicle.drivetrain.engine.isActive"
+    await _setup(hass, entry)
+    await _send(hass, stream, {tire_temp: 21, fuel: 37.5, plugged: True,
+                               flap: "FLAP_UNLOCKED", engine: "INVALID",
+                               "vehicle.status.checkControlMessages": [{"id": 1}, {"id": 2}]})
+
+    temp = _state(hass, "sensor", tire_temp)
+    assert float(temp.state) == 21 and temp.attributes["unit_of_measurement"] == "°C"
+    assert float(_state(hass, "sensor", fuel).state) == 37.5
+    assert _state(hass, "binary_sensor", plugged).state == "on"
+    assert _state(hass, "binary_sensor", flap).state == "off"
+    assert _state(hass, "binary_sensor", engine).state == "unknown"
+    assert _state(hass, "sensor", "vehicle.status.checkControlMessages").state == "2"
+
+
+async def test_unknown_descriptor_gets_an_entity(hass, entry, login, stream):
+    """Something BMW adds later shows up without an update, also after a restart."""
+    new = "vehicle.future.someNewValue"
+    flag = "vehicle.future.isSomething"
+    await _setup(hass, entry)
+    await _send(hass, stream, {new: "x" * 300, flag: True})
+
+    assert len(_state(hass, "sensor", new).state) == 255            # HA's limit
+    assert _state(hass, "binary_sensor", flag).state == "on"
+    assert entry.data["extra_descriptors"] == {new: "sensor", flag: "binary_sensor"}
+    assert entry.state is ConfigEntryState.LOADED                   # storing it does not reload
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    await _setup(hass, entry)
+    assert _state(hass, "sensor", new) is not None                  # entity is back
+
+
+def test_every_catalogue_descriptor_has_a_definition():
+    from custom_components.bmw_cardata.catalogue import CATALOGUE
+    from custom_components.bmw_cardata.descriptors import DESCRIPTOR_MAP, NO_ENTITY, descriptor_to_key
+
+    missing = [d for d in CATALOGUE if d not in DESCRIPTOR_MAP and d not in NO_ENTITY]
+    assert not missing
+    keys = [descriptor_to_key(d) for d in DESCRIPTOR_MAP]
+    assert len(keys) == len(set(keys))                              # unique ids
 
 
 async def test_only_primary_vehicles_are_set_up(hass, api):

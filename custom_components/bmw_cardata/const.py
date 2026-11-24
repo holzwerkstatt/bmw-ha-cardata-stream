@@ -16,6 +16,8 @@ CONF_VINS: Final = "vins"
 CONF_VEHICLE_INFO: Final = "vehicle_info"
 CONF_DISABLE_API_POLLING: Final = "disable_api_polling"
 CONF_CONTAINER_ID: Final = "container_id"
+CONF_CONTAINER_KEYS: Final = "container_keys"
+CONF_EXTRA_DESCRIPTORS: Final = "extra_descriptors"
 
 # BMW CarData OAuth endpoints
 BMW_AUTH_BASE: Final = "https://customer.bmwgroup.com/gcdm/oauth"

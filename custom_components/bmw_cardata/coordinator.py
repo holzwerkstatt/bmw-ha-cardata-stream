@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 from datetime import timedelta
 from typing import Any
@@ -18,6 +19,8 @@ from .auth import BMWAuth, BMWAuthError, BMWAuthTransientError
 from .const import (
     CONF_CLIENT_ID,
     CONF_CONTAINER_ID,
+    CONF_CONTAINER_KEYS,
+    CONF_EXTRA_DESCRIPTORS,
     CONTAINER_NAME,
     CONTAINER_PURPOSE,
     CONF_GCID,
@@ -28,7 +31,7 @@ from .const import (
     TOKEN_REFRESH_INTERVAL,
     WATCHDOG_INTERVAL_MINUTES,
 )
-from .descriptors import CONTAINER_DESCRIPTORS
+from .descriptors import CONTAINER_DESCRIPTORS, DESCRIPTOR_MAP, register_dynamic
 from .stream import BMWStream
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,6 +79,13 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
         # VINs we know about
         self.vins: list[str] = entry.data.get(CONF_VINS, [])
+
+        # Descriptors BMW sent that are in no list: known again after a restart
+        self._extra_descriptors: dict[str, str] = dict(
+            entry.data.get(CONF_EXTRA_DESCRIPTORS, {})
+        )
+        for descriptor, entity_type in self._extra_descriptors.items():
+            register_dynamic(descriptor, entity_type)
 
         # Token refresh task
         self._token_refresh_unsub: Any = None
@@ -338,6 +348,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
         # Track if we have new descriptors
         had_new_descriptors = False
+        extra_changed = False
         existing_descriptors = set(self.vehicle_data[vin].keys())
 
         # Update data
@@ -361,6 +372,21 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 had_new_descriptors = True
             self.vehicle_data[vin][descriptor] = value_obj
 
+            # Not in any list (new at BMW): create a plain entity for it
+            if descriptor not in DESCRIPTOR_MAP:
+                entity_type = "binary_sensor" if isinstance(new_value, bool) else "sensor"
+                register_dynamic(descriptor, entity_type)
+                self._extra_descriptors[descriptor] = entity_type
+                extra_changed = True
+                had_new_descriptors = True
+                _LOGGER.info("New BMW descriptor without definition: %s", descriptor)
+
+        if extra_changed:
+            self.hass.config_entries.async_update_entry(
+                self.entry,
+                data={**self.entry.data, CONF_EXTRA_DESCRIPTORS: dict(self._extra_descriptors)},
+            )
+
         self._dispatch_update(vin, had_new_descriptors)
 
     def _dispatch_update(self, vin: str, had_new_descriptors: bool = False) -> None:
@@ -381,39 +407,62 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
     async def _ensure_container(self, replace: str | None = None) -> str | None:
         """Return the id of the REST container, creating it if needed.
 
-        The id is stored in the config entry, so this normally costs no API
-        call. `replace` names an id BMW no longer accepts.
+        Id and key list are stored in the config entry, so this normally costs
+        no API call. A new container is created on first use, when an update
+        changed the key list, or when BMW no longer accepts the stored one
+        (`replace`). Containers this integration created earlier are deleted,
+        because BMW allows only ten per account.
         """
-        container_id = self.entry.data.get(CONF_CONTAINER_ID)
-        if container_id and container_id != replace:
-            return container_id
+        stored = self.entry.data.get(CONF_CONTAINER_ID)
+        keys_hash = hashlib.sha256(
+            "\n".join(CONTAINER_DESCRIPTORS).encode()
+        ).hexdigest()[:16]
+        if (
+            stored
+            and stored != replace
+            and self.entry.data.get(CONF_CONTAINER_KEYS) == keys_hash
+        ):
+            return stored
 
-        container_id = None
-        for container in await self.api.list_containers():
-            if (
-                isinstance(container, dict)
-                and container.get("name") == CONTAINER_NAME
-                and container.get("state", "ACTIVE") == "ACTIVE"
-                and container.get("containerId")
-                and container.get("containerId") != replace
-            ):
-                container_id = container["containerId"]
-                break
+        stale: list[str] = []
+        if stored:
+            stale.append(stored)
+        else:
+            # left over from an earlier installation of this integration
+            for container in await self.api.list_containers():
+                if (
+                    isinstance(container, dict)
+                    and container.get("name") == CONTAINER_NAME
+                    and container.get("state", "ACTIVE") == "ACTIVE"
+                    and container.get("containerId")
+                ):
+                    stale.append(container["containerId"])
+        for container_id in stale:
+            if container_id == replace:
+                continue   # BMW already refuses it
+            try:
+                await self.api.delete_container(container_id)
+            except BMWRateLimitError:
+                raise
+            except BMWApiError as err:
+                _LOGGER.debug("Could not delete container %s: %s", container_id, err)
 
-        if container_id is None:
-            created = await self.api.create_container(
-                CONTAINER_NAME, CONTAINER_PURPOSE, CONTAINER_DESCRIPTORS
-            )
-            container_id = created.get("containerId")
-            if container_id:
-                _LOGGER.info("Created BMW CarData container %s", container_id)
-
+        created = await self.api.create_container(
+            CONTAINER_NAME, CONTAINER_PURPOSE, CONTAINER_DESCRIPTORS
+        )
+        container_id = created.get("containerId")
         if not container_id:
             _LOGGER.error("BMW did not return a container id")
             return None
+        _LOGGER.info("Created BMW CarData container %s", container_id)
 
         self.hass.config_entries.async_update_entry(
-            self.entry, data={**self.entry.data, CONF_CONTAINER_ID: container_id}
+            self.entry,
+            data={
+                **self.entry.data,
+                CONF_CONTAINER_ID: container_id,
+                CONF_CONTAINER_KEYS: keys_hash,
+            },
         )
         return container_id
 

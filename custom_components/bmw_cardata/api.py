@@ -176,6 +176,10 @@ class BMWApi:
         )
         return result or {}
 
+    async def delete_container(self, container_id: str) -> None:
+        """Delete a container (BMW removes it for good after 29 days)."""
+        await self._make_request("DELETE", f"{BMW_CONTAINERS_URL}/{container_id}")
+
     async def get_basic_data(self, vin: str) -> dict[str, Any]:
         """Get basic vehicle data."""
         url = BMW_BASIC_DATA_URL.format(vin=vin)

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.3.0
+
+* Alle Datenpunkte aus BMWs Telematikdatenkatalog werden unterstützt (rund 290 statt 124), also auch Verbrenner, Plug-in-Hybride und Mini. Die zusätzlichen Sensoren sind automatisch aus dem Katalog erzeugt und ungetestet.
+* Datenpunkte, die in keiner Liste stehen, erhalten automatisch einen Textsensor.
+* Binärsensoren verstehen weitere Textcodes von BMW (`wahr`, `OPEN`, `FLAP_LOCKED` …); Unbekanntes ergibt „unbekannt" statt „aus".
+* Der REST-Container enthält alle Katalog-Datenpunkte und wird ersetzt, wenn sich der Katalog mit einem Update ändert.
+* Lange Datenpunktnamen führen nicht mehr zu doppelten Kennungen.
+
 ## 1.2.0
 
 Abgleich mit BMWs Leitfaden (Version 1.6), API-Beschreibung und Datenkatalog:

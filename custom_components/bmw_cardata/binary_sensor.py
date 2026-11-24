@@ -25,8 +25,29 @@ _LOGGER = logging.getLogger(__name__)
 SIGNAL_NEW_DESCRIPTORS = f"{DOMAIN}_new_descriptors"
 
 _TRUE_TEXTS = frozenset(
-    {"true", "1", "asn_istrue", "direct_chg_once_active", "ac_limit_active"}
+    {"true", "1", "asn_istrue", "direct_chg_once_active", "ac_limit_active",
+     "wahr", "open", "active", "yes", "on", "moving", "running", "chosen"}
 )
+_FALSE_TEXTS = frozenset(
+    {"false", "0", "asn_isfalse", "falsch", "closed", "inactive", "no", "off",
+     "notchosen", "no_action"}
+)
+
+
+def _text_state(value: str) -> bool | None:
+    """Interpret a text BMW sends for a true/false value."""
+    text = value.strip().lower()
+    if text in _TRUE_TEXTS:
+        return True
+    if text in _FALSE_TEXTS:
+        return False
+    for ending, state in (
+        ("_not_active", False), ("_inactive", False), ("_active", True),
+        ("_unlocked", False), ("_locked", True),
+    ):
+        if text.endswith(ending):
+            return state
+    return None
 
 
 async def async_setup_entry(
@@ -223,13 +244,10 @@ class BMWBinarySensor(BinarySensorEntity, RestoreEntity):
         if isinstance(value, bool):
             return value
 
-        # String
+        # String: BMW's codes such as "wahr", "OPEN", "FLAP_LOCKED", "ASN_isFalse".
+        # "INVALID", "UNKNOWN" and anything unrecognised count as unknown.
         if isinstance(value, str):
-            val_lower = value.lower()
-            return val_lower in (
-                "true", "open", "active", "yes", "on",
-                "moving", "running",
-            )
+            return _text_state(value)
 
         # Numeric
         if isinstance(value, (int, float)):

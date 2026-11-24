@@ -273,6 +273,10 @@ class BMWSensor(RestoreSensor, SensorEntity):
         if value is None:
             return None
 
+        # Lists and objects cannot be a state; show how many entries there are
+        if isinstance(value, (list, dict)):
+            return len(value)
+
         # HA accepts only datetime objects for timestamp sensors
         if self.meta.numeric and self.meta.device_class == SensorDeviceClass.TIMESTAMP:
             return _to_datetime(value)
@@ -293,6 +297,9 @@ class BMWSensor(RestoreSensor, SensorEntity):
             factor = self._factor()
             if factor != 1:
                 value = round(value * factor, 3)
+
+        if isinstance(value, str) and len(value) > 255:
+            value = value[:252] + "..."   # HA limit for a state
 
         return value
 
