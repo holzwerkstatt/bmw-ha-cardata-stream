@@ -49,9 +49,10 @@ Ein Sensor entsteht erst, wenn BMW den zugehörigen Datenpunkt zum ersten Mal
 gesendet hat. Welche das sind, hängt vom Modell ab.
 
 **Datenpunkte, die die Integration nicht kennt, werden verworfen.** Die Liste
-steht in `custom_components/bmw_cardata/descriptors.py` und stammt
-überwiegend aus den Daten eines BMW i4. Bei anderen Modellen, vor allem
-Verbrennern, fehlen deshalb vermutlich Sensoren.
+steht in `custom_components/bmw_cardata/descriptors.py`. Die Datenpunkte
+stammen aus der BMW-Dokumentation zu CarData; ausgewählt und geprüft wurden
+sie mit einem BMW i4. Bei anderen Modellen, vor allem Verbrennern, fehlen
+deshalb vermutlich Sensoren.
 
 ## Voraussetzungen
 
@@ -169,8 +170,9 @@ Stream durch Attrappen. Sie ersetzen keinen Test mit einem echten Fahrzeug.
 
 ## Herkunft und Lizenz
 
-Eigene Umsetzung. Für das Verständnis der Schnittstelle und die Liste der
-Datenpunkte wurden diese Projekte herangezogen:
+Eigene Umsetzung. Die Datenpunkte stammen aus der BMW-Dokumentation zu
+CarData (<https://bmw-cardata.bmwgroup.com>). Für das Verständnis von
+Anmeldung und Stream-Verbindung wurden diese Projekte herangezogen:
 
 * [kvanbiesen/bmw-cardata-ha](https://github.com/kvanbiesen/bmw-cardata-ha) (BSD-2-Clause)
 * [JjyKsi/bmw-cardata-ha](https://github.com/JjyKsi/bmw-cardata-ha)

@@ -1,13 +1,9 @@
-"""Complete BMW CarData descriptor mappings.
+"""BMW CarData descriptor mappings.
 
-Based on the official BMW CarData catalogue + real i4 log data.
-Covers ~250+ descriptors across all vehicle categories.
-
-Sources:
-- Official BMW CarData catalogue
-- Real BMW i4 log data
-- evcc BMW CarData implementation
-- kvanbiesen/bmw-cardata-ha integration
+The descriptors are taken from BMW's own CarData documentation (telematics
+data catalogue). Names, units and device classes were chosen for this
+integration and checked against the data of a BMW i4; other models are
+untested. Descriptors that are not listed here are ignored.
 """
 from __future__ import annotations
 
