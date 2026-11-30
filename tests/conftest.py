@@ -119,6 +119,8 @@ class FakeApi:
         self.containers: list[dict] = []
         self.telematic: dict = {}
         self.reject_container: str | None = None
+        self.reject_all = False          # 403 for every container (no permission)
+        self.telematic_error: Exception | None = None
         self.created = 0
         self.mappings: list | dict = []
 
@@ -135,7 +137,9 @@ class FakeApi:
             self.containers = [c for c in self.containers if c["containerId"] != url.rsplit("/", 1)[1]]
             return None
         if url.endswith("/telematicData"):
-            if params["containerId"] == self.reject_container:
+            if self.telematic_error is not None:
+                raise self.telematic_error
+            if self.reject_all or params["containerId"] == self.reject_container:
                 raise BMWApiError("API request failed: HTTP 403", status=403)
             return {"telematicData": self.telematic}
         if url.endswith("/mappings"):

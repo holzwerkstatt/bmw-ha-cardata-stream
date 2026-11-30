@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.3.1
+
+* `fetch_data`: Lehnt BMW den Container ab (400/403), wird er gelöscht und höchstens einmal pro Aufruf ersetzt. Vorher entstand bei fehlender Berechtigung bei jedem Aufruf und für jedes Fahrzeug ein neuer Container, bis BMWs Grenze von zehn erreicht war.
+* Fahrzeugbild, Ladehistorie und andere Listen werden nicht mehr per REST abgefragt und erhalten keinen Sensor mehr. Die von 1.3.0 dafür angelegten Sensoren werden beim Start entfernt.
+* Token-Erneuerung: Gleichzeitige Anfragen (Zeitplan, Stream-Überwachung, `fetch_data`) senden nur noch eine Anfrage an BMW. Vorher konnte die zweite mit dem schon verbrauchten Refresh-Token scheitern und eine unnötige Neuanmeldung auslösen.
+* `fetch_data` bricht bei einer Ablehnung der Anmeldung (HTTP 401) nicht mehr mit einem Fehler ab.
+
 ## 1.3.0
 
 * Alle Datenpunkte aus BMWs Telematikdatenkatalog werden unterstützt (rund 290 statt 124), also auch Verbrenner, Plug-in-Hybride und Mini. Die zusätzlichen Sensoren sind automatisch aus dem Katalog erzeugt und ungetestet.

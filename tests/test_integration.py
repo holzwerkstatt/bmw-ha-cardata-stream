@@ -12,13 +12,16 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
-from custom_components.bmw_cardata.auth import BMWAuthError, BMWAuthTransientError
+import asyncio
+from unittest.mock import patch
+
+from custom_components.bmw_cardata.auth import BMWAuth, BMWAuthError, BMWAuthTransientError
 from custom_components.bmw_cardata.api import BMWApi
 from custom_components.bmw_cardata.const import DOMAIN
-from custom_components.bmw_cardata.descriptors import CONTAINER_DESCRIPTORS, NOT_IN_CATALOGUE
+from custom_components.bmw_cardata.descriptors import CONTAINER_DESCRIPTORS, NO_ENTITY, NOT_IN_CATALOGUE
 from custom_components.bmw_cardata.descriptors import descriptor_to_key
 
-from .conftest import VIN
+from .conftest import VIN, FakeLogin
 
 LAT = "vehicle.cabin.infotainment.navigation.currentLocation.latitude"
 LON = "vehicle.cabin.infotainment.navigation.currentLocation.longitude"
@@ -245,13 +248,17 @@ async def test_fetch_data_replaces_own_containers(hass, entry, login, stream, ap
     ]
     assert {c["containerId"] for c in api.containers} == {"OTHER00000001", first}
 
-    # BMW no longer accepts ours: one new container, no listing
+    # BMW no longer accepts ours: it is deleted, one new container, no listing
     api.calls.clear()
     api.reject_container = first
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
     await hass.async_block_till_done()
     assert entry.data["container_id"] not in (first, "OTHER00000001")
-    assert [c[0] for c in api.calls] == ["GET", "POST", "GET"]
+    assert [c[:2] for c in api.calls][:2] == [
+        ("GET", f"/customers/vehicles/{VIN}/telematicData"),
+        ("DELETE", f"/customers/containers/{first}"),
+    ]
+    assert [c[0] for c in api.calls] == ["GET", "DELETE", "POST", "GET"]
     assert float(_state(hass, "sensor", SOC).state) == 55
 
     # an update changed the key list: old container deleted, new one created
@@ -331,3 +338,102 @@ async def test_only_primary_vehicles_are_set_up(hass, api):
 
     api.mappings = {"vin": "WBA00000000000001", "mappingType": "PRIMARY"}   # single object
     assert await client.get_primary_vins() == ["WBA00000000000001"]
+
+
+async def test_refused_container_is_replaced_only_once(hass, entry, login, stream, api):
+    """403 for every container (API not enabled): no endless new containers."""
+    second_vin = "WBA00000000000002"
+    info = {"brand": "BMW", "modelName": "iX1"}
+    hass.config_entries.async_update_entry(entry, data={
+        **entry.data, "vins": [VIN, second_vin],
+        "vehicle_info": {**entry.data["vehicle_info"], second_vin: info}})
+    await _setup(hass, entry)
+    api.reject_all = True
+
+    for _ in range(3):
+        await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+        await hass.async_block_till_done()
+
+    # one container at a time on BMW's side, at most one new one per call
+    # (before: one per vehicle and call, the rejected ones never deleted)
+    assert len(api.containers) == 1
+    assert api.created == 1 + 3          # first use + one replacement per call
+    telematic = [c for c in api.calls if c[1].endswith("/telematicData")]
+    assert len(telematic) == 3 * 3       # per call: VIN1, VIN1 retry, VIN2
+
+
+async def test_fetch_data_survives_refused_login(hass, entry, login, stream, api):
+    await _setup(hass, entry)
+    api.telematic_error = BMWAuthError("Unauthorized")
+
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)   # no exception
+    await hass.async_block_till_done()
+    telematic = [c for c in api.calls if c[1].endswith("/telematicData")]
+    assert len(telematic) == 1
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_no_entity_descriptors_stay_without_entity(hass, entry, login, stream, api):
+    image = "vehicle.look.image"
+    sessions = "vehicle.powertrain.electric.battery.charging.history.sessionsList"
+    assert image in NO_ENTITY and sessions in NO_ENTITY
+    assert not NO_ENTITY & set(CONTAINER_DESCRIPTORS)
+
+    await _setup(hass, entry)
+    api.telematic = {
+        image: {"value": "iVBORw0KGgo" * 100, "unit": None, "timestamp": None},
+        SOC: {"value": "70", "unit": "percent", "timestamp": None},
+    }
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+    await _send(hass, stream, {sessions: [{"id": 1}]})
+
+    registry = er.async_get(hass)
+    for descriptor in (image, sessions):
+        unique_id = f"{VIN}_{descriptor_to_key(descriptor)}"
+        assert registry.async_get_entity_id("sensor", DOMAIN, unique_id) is None
+    assert "extra_descriptors" not in entry.data or image not in entry.data["extra_descriptors"]
+    assert float(_state(hass, "sensor", SOC).state) == 70
+
+
+async def test_leftovers_of_1_3_0_are_removed(hass, entry, login, stream):
+    image = "vehicle.look.image"
+    other = "vehicle.future.someNewValue"
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "extra_descriptors": {image: "sensor", other: "sensor"}})
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{VIN}_{descriptor_to_key(image)}", config_entry=entry)
+
+    await _setup(hass, entry)
+
+    assert registry.async_get(old.entity_id) is None
+    assert entry.data["extra_descriptors"] == {other: "sensor"}
+
+
+async def test_concurrent_refreshes_send_one_request():
+    """BMW rotates the refresh token: a second request with the old one would fail."""
+    auth = BMWAuth(session=None, client_id="x")
+    auth.refresh_token = "refresh0"
+    requests: list[str] = []
+
+    async def _request(self, refresh_token=None):
+        used = self.refresh_token
+        requests.append(used)
+        await asyncio.sleep(0.01)
+        if used in requests[:-1]:
+            raise BMWAuthError("invalid_grant")      # already used once
+        n = len(requests)
+        self._store_tokens({"access_token": f"a{n}", "id_token": f"i{n}",
+                            "refresh_token": f"refresh{n}", "expires_in": 3600})
+
+    with patch.object(BMWAuth, "_request_new_tokens", _request):
+        await asyncio.gather(
+            auth.refresh_access_token(),     # scheduled refresh
+            auth.ensure_token_valid(),       # watchdog
+            auth.ensure_token_valid(),       # fetch_data
+        )
+        assert requests == ["refresh0"]
+        assert auth.refresh_token == "refresh1"
+
+        await auth.refresh_access_token()    # a later refresh still runs
+        assert requests == ["refresh0", "refresh1"]
