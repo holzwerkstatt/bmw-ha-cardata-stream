@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.0.2
+
+* Das Repository heißt jetzt `bmw-ha-cardata-stream`, passend zur Domain. Die Links in `manifest.json` (Dokumentation, Fehlermeldungen) zeigen auf den neuen Namen.
+
 ## 2.0.1
 
 * Türen und Fenster heißen nach Fahrer- und Beifahrerseite statt links/rechts („Door Driver Front“ statt „Door Front Left“). BMW meldet Fahrer/Beifahrer; bei Rechtslenkern war die Anzeige bisher seitenverkehrt.
