@@ -1,0 +1,80 @@
+name: Fehler melden / Bug report
+description: Etwas funktioniert nicht wie beschrieben. / Something does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **Keine persönlichen Daten melden. / Do not post personal data.**
+        > Issues sind öffentlich und werden von Suchmaschinen erfasst. Entferne vor dem Absenden aus Text, Logs und Screenshots: / Issues are public and indexed by search engines. Before submitting, remove from text, logs and screenshots:
+        > - Fahrgestellnummer (VIN) / vehicle identification number (VIN)
+        > - Kennzeichen / licence plate
+        > - GCID, Client-ID, Tokens / GCID, client ID, tokens
+        > - GPS-Positionen und Adressen / GPS positions and addresses
+        > - E-Mail-Adresse des BMW-Kontos / e-mail address of the BMW account
+        >
+        > Ersetze diese Werte im Log durch `XXX`, z. B. `WBA00000000000000` → `WBAXXX`. / Replace these values in the log with `XXX`, e.g. `WBA00000000000000` → `WBAXXX`.
+
+        Dies ist ein privates Projekt ohne Anspruch auf Support (siehe README). /
+        This is a personal project without any claim to support (see README).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vor dem Absenden / Before submitting
+      options:
+        - label: Ich habe die README einschließlich „Fehlerbehebung“ gelesen. / I have read the README including troubleshooting.
+          required: true
+        - label: Ich habe alle persönlichen Daten (siehe oben) entfernt. / I have removed all personal data (see above).
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Integration / Integration version
+      placeholder: "2.0.2"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Home-Assistant-Version / Home Assistant version
+      placeholder: "2026.11.2"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Fahrzeug / Vehicle
+      description: "Modell, Antrieb und Baujahr – **ohne Fahrgestellnummer**. / Model, drivetrain and year – **without VIN**."
+      placeholder: "i4 eDrive40, 2023"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was passiert? / What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hast du erwartet? / What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen / Steps to reproduce
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug-Log
+      description: |
+        In `configuration.yaml` / in `configuration.yaml`:
+        ```yaml
+        logger:
+          logs:
+            custom_components.bmw_ha_cardata_stream: debug
+        ```
+        Home Assistant neu starten, Fehler nachstellen, Log unter Einstellungen → System → Protokolle. / Restart Home Assistant, reproduce the problem, get the log under Settings → System → Logs.
+
+        **Vorher persönliche Daten entfernen. / Remove personal data first.**
+      render: shell
