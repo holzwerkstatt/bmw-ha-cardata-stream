@@ -28,9 +28,10 @@ neither supported nor reviewed by BMW.
   value, even if BMW has not sent anything new for a long time. Do not rely
   on it for anything important (for example "car is locked").
 * **Personal data.** VIN, location and access tokens are stored in your Home
-  Assistant. At log level "debug", location and VIN also appear in the log.
-  Check logs before sharing them. Above debug level the integration only
-  logs the last four characters of VIN and account id.
+  Assistant. The integration logs only the last four characters of VIN and
+  account id, at log level "debug" too; it does not log position or
+  navigation destination. Other parts of Home Assistant may still do so.
+  Check logs before sharing them.
 * **Limited quota.** BMW allows 50 requests per day on the REST interface.
   The service `bmw_ha_cardata_stream.fetch_data` uses this quota.
 * **Your agreement with BMW.** You use BMW CarData with your own BMW account
@@ -210,7 +211,7 @@ logger:
     custom_components.bmw_ha_cardata_stream: debug
 ```
 
-Note: the log then contains VIN and location.
+VIN, account id and position are masked in it. Still check the log before posting it in an issue.
 
 ## Known limitations
 

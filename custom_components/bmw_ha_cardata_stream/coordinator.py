@@ -449,7 +449,9 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
         # Trigger discovery if new descriptors arrived
         if had_new_descriptors:
-            _LOGGER.debug("New descriptors detected for %s, triggering discovery", vin)
+            _LOGGER.debug(
+                "New descriptors detected for %s, triggering discovery", mask(vin)
+            )
             async_dispatcher_send(self.hass, f"{DOMAIN}_new_descriptors")
 
     async def _ensure_container(self, replace: str | None = None) -> str | None:

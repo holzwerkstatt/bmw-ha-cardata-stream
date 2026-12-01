@@ -33,11 +33,12 @@ soutenu ni vérifié par BMW.
   longtemps. Ne vous y fiez pour rien d'important (par exemple « la voiture
   est verrouillée »).
 * **Données personnelles.** Le numéro d'identification du véhicule (VIN), la
-  position et les jetons d'accès sont stockés dans votre Home Assistant. Au
-  niveau de journalisation « debug », la position et le VIN apparaissent
-  aussi dans le journal. Vérifiez les journaux avant de les partager.
-  Au-dessus du niveau « debug », l'intégration n'enregistre que les quatre
-  derniers caractères du VIN et de l'identifiant de compte.
+  position et les jetons d'accès sont stockés dans votre Home Assistant.
+  L'intégration n'enregistre que les quatre derniers caractères du VIN et de
+  l'identifiant de compte, y compris au niveau « debug » ; elle n'écrit ni la
+  position ni la destination de navigation dans le journal. D'autres parties
+  de Home Assistant peuvent malgré tout le faire. Vérifiez les journaux avant
+  de les partager.
 * **Quota limité.** BMW autorise 50 requêtes par jour sur l'interface REST.
   Le service `bmw_ha_cardata_stream.fetch_data` consomme ce quota.
 * **Votre contrat avec BMW.** Vous utilisez BMW CarData avec votre propre
@@ -234,7 +235,7 @@ logger:
     custom_components.bmw_ha_cardata_stream: debug
 ```
 
-Attention : le journal contient alors le VIN et la position.
+Le VIN, l'identifiant de compte et la position y sont masqués. Vérifiez tout de même le journal avant de le publier dans un ticket.
 
 ## Limitations connues
 

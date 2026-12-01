@@ -439,18 +439,60 @@ async def test_concurrent_refreshes_send_one_request():
         assert requests == ["refresh0", "refresh1"]
 
 
-async def test_logs_above_debug_do_not_contain_the_vin(hass, entry, login, stream, api, caplog):
+async def test_logs_do_not_contain_the_vin(hass, entry, login, stream, api, caplog):
+    """Users post debug logs in public issues: no VIN or account id, any level."""
     import logging
 
-    caplog.set_level(logging.INFO, logger="custom_components.bmw_ha_cardata_stream")
+    caplog.set_level(logging.DEBUG, logger="custom_components.bmw_ha_cardata_stream")
     api.telematic = {SOC: {"value": "70", "unit": "percent", "timestamp": None}}
     await _setup(hass, entry)
+    await _send(hass, stream, {POWER: 7.2, DOOR: False})
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
     await hass.async_block_till_done()
 
-    messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
+    messages = [r.getMessage() for r in caplog.records]
     assert any("…0001" in m for m in messages)          # still recognisable
     assert not [m for m in messages if VIN in m or "gcid-1" in m]
+
+
+def test_stream_debug_log_hides_vin_account_and_position(caplog):
+    """The raw MQTT message carries VIN, account id and GPS position."""
+    import json
+    import logging
+    from types import SimpleNamespace
+
+    from custom_components.bmw_ha_cardata_stream.stream import BMWStream
+
+    gcid = "0123abcd-gcid-4567-89ef"
+    received = []
+    client = BMWStream(gcid, "token", lambda vin, data: received.append(vin), vins=[VIN])
+    payload = {
+        "vin": VIN,
+        "data": {
+            LAT: {"value": 48.137431, "timestamp": "2026-12-01T08:00:00Z"},
+            LON: {"value": 11.575491, "timestamp": "2026-12-01T08:00:00Z"},
+            POWER: {"value": 7.2, "timestamp": "2026-12-01T08:00:00Z"},
+        },
+    }
+    caplog.set_level(logging.DEBUG, logger="custom_components.bmw_ha_cardata_stream")
+    for raw in (json.dumps(payload), f"not json {VIN} {gcid}"):
+        msg = SimpleNamespace(topic=f"{gcid}/{VIN}", payload=raw.encode())
+        client._on_message(None, None, msg)
+
+    assert received == [VIN]                             # data still delivered
+    log = "\n".join(r.getMessage() for r in caplog.records)
+    assert "7.2" in log                                  # values still logged
+    for secret in (VIN, gcid, "48.137", "11.575"):
+        assert secret not in log, secret
+
+
+def test_redact():
+    from custom_components.bmw_ha_cardata_stream.helpers import is_location, redact
+
+    assert redact(f"gcid-12345/{VIN}", "gcid-12345") == "…2345/…0001"
+    assert redact("WBA7U2C08NG123456 ok") == "…3456 ok"  # unknown VIN by its shape
+    assert redact("vehicle.isMoving") == "vehicle.isMoving"
+    assert is_location(LAT) and not is_location(POWER)
 
 
 def test_mask():

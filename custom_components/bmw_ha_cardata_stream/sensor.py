@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import BMWCarDataCoordinator
+from .helpers import mask
 from .descriptors import (
     DESCRIPTOR_MAP,
     DescriptorMeta,
@@ -110,7 +111,7 @@ async def async_setup_entry(
 
             _LOGGER.debug(
                 "Creating sensor for VIN=%s descriptor=%s name=%s",
-                vin,
+                mask(vin),
                 descriptor,
                 meta.name,
             )
