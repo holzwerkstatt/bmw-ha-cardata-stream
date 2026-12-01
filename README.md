@@ -33,7 +33,7 @@ und wird von BMW weder unterstützt noch geprüft.
   Oberhalb der Stufe „debug" protokolliert die Integration von
   Fahrgestellnummer und Konto-ID nur die letzten vier Zeichen.
 * **Begrenztes Kontingent.** BMW erlaubt 50 Abfragen pro Tag über die
-  REST-Schnittstelle. Der Dienst `bmw_cardata.fetch_data` verbraucht davon.
+  REST-Schnittstelle. Der Dienst `bmw_ha_cardata_stream.fetch_data` verbraucht davon.
 
 * **Dein Vertrag mit BMW.** Du nutzt BMW CarData mit deinem eigenen
   BMW-Konto und deiner eigenen Client-ID. Es gelten die Bedingungen, die du
@@ -91,6 +91,22 @@ erscheinen so ohne Update.
 Mit der Installation bestätigst du, den Abschnitt „Nutzung auf eigene Gefahr"
 gelesen zu haben.
 
+### Umstieg von 1.x (Domain `bmw_cardata`)
+
+Ab 2.0.0 heißt die Integration intern `bmw_ha_cardata_stream`. Home
+Assistant behandelt sie deshalb als neue Integration:
+
+1. Einstellungen → Geräte & Dienste → BMW CarData → **Löschen**.
+2. Den alten Ordner `<config>/custom_components/bmw_cardata` löschen
+   (mit HACS: die alte Version dort entfernen).
+3. Die neue Version installieren und Home Assistant neu starten.
+4. Die Integration wie unten beschrieben neu hinzufügen.
+
+Die Entitäts-IDs bleiben gleich, wenn die alten Entitäten vorher gelöscht
+wurden. Der Verlauf der alten Entitäten wird nicht übernommen.
+Automationen, die den Dienst `bmw_cardata.fetch_data` aufrufen, auf
+`bmw_ha_cardata_stream.fetch_data` umstellen.
+
 ### 1. CarData im BMW-Portal einrichten
 
 1. Im BMW-Portal anmelden (Deutschland:
@@ -111,8 +127,8 @@ Sprache ab.
 
 ### 2. Integration kopieren
 
-Den Ordner `custom_components/bmw_cardata` aus diesem Repository nach
-`<config>/custom_components/bmw_cardata` deiner Home-Assistant-Installation
+Den Ordner `custom_components/bmw_ha_cardata_stream` aus diesem Repository nach
+`<config>/custom_components/bmw_ha_cardata_stream` deiner Home-Assistant-Installation
 kopieren. `<config>` ist der Ordner, in dem `configuration.yaml` liegt.
 
 Mit HACS: dieses Repository als benutzerdefiniertes Repository vom Typ
@@ -147,7 +163,7 @@ Fahrzeug. Die Sensornamen sind englisch.
 
 ## Dienst
 
-`bmw_cardata.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
+`bmw_ha_cardata_stream.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
 Jeder Aufruf verbraucht je Fahrzeug eine der 50 täglichen Abfragen. Sind
 mehrere BMW-Konten eingerichtet, fragt der Dienst alle ab.
 
@@ -177,7 +193,7 @@ Ausführliches Log in `configuration.yaml`:
 ```yaml
 logger:
   logs:
-    custom_components.bmw_cardata: debug
+    custom_components.bmw_ha_cardata_stream: debug
 ```
 
 Achtung: Das Log enthält dann Fahrgestellnummer und Standort.

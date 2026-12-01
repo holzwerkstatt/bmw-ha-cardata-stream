@@ -29,7 +29,7 @@ neither supported nor reviewed by BMW.
   Check logs before sharing them. Above debug level the integration only
   logs the last four characters of VIN and account id.
 * **Limited quota.** BMW allows 50 requests per day on the REST interface.
-  The service `bmw_cardata.fetch_data` uses this quota.
+  The service `bmw_ha_cardata_stream.fetch_data` uses this quota.
 * **Your agreement with BMW.** You use BMW CarData with your own BMW account
   and your own client ID. The terms you accepted in the BMW portal apply;
   complying with them is your responsibility.
@@ -81,6 +81,21 @@ plain text sensor for it, so new BMW data shows up without an update.
 
 By installing you confirm that you have read "Use at your own risk".
 
+### Upgrading from 1.x (domain `bmw_cardata`)
+
+From 2.0.0 the integration's domain is `bmw_ha_cardata_stream`. Home
+Assistant therefore treats it as a new integration:
+
+1. Settings → Devices & services → BMW CarData → **Delete**.
+2. Delete the old folder `<config>/custom_components/bmw_cardata`
+   (with HACS: remove the old version there).
+3. Install the new version and restart Home Assistant.
+4. Add the integration again as described below.
+
+Entity IDs stay the same if the old entities were deleted first. The
+history of the old entities is not carried over. Change automations that
+call `bmw_cardata.fetch_data` to `bmw_ha_cardata_stream.fetch_data`.
+
 ### 1. Set up CarData in the BMW portal
 
 1. Log in to the BMW portal of your country (Germany:
@@ -102,8 +117,8 @@ The labels in the portal change occasionally and depend on the language.
 With HACS: add this repository as a custom repository of type
 "Integration" and install it.
 
-Manually: copy the folder `custom_components/bmw_cardata` from this
-repository to `<config>/custom_components/bmw_cardata` of your Home
+Manually: copy the folder `custom_components/bmw_ha_cardata_stream` from this
+repository to `<config>/custom_components/bmw_ha_cardata_stream` of your Home
 Assistant. `<config>` is the folder that contains `configuration.yaml`.
 
 ### 3. Restart Home Assistant
@@ -133,7 +148,7 @@ The device is named after the brand and model BMW reports, e.g.
 
 ## Service
 
-`bmw_cardata.fetch_data` fetches the data once via the REST interface. Each
+`bmw_ha_cardata_stream.fetch_data` fetches the data once via the REST interface. Each
 call uses one of the 50 daily requests per vehicle. With several BMW
 accounts configured, the service fetches all of them.
 
@@ -162,7 +177,7 @@ Detailed log in `configuration.yaml`:
 ```yaml
 logger:
   logs:
-    custom_components.bmw_cardata: debug
+    custom_components.bmw_ha_cardata_stream: debug
 ```
 
 Note: the log then contains VIN and location.

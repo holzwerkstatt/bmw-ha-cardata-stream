@@ -1,6 +1,8 @@
 # Änderungen
 
-## 1.3.2
+## 2.0.0
+
+**Umbenennung, nicht kompatibel:** Die Domain heißt jetzt `bmw_ha_cardata_stream` (vorher `bmw_cardata`), der Ordner `custom_components/bmw_ha_cardata_stream`, der Dienst `bmw_ha_cardata_stream.fetch_data`. Der alte Name ist bereits von einer anderen Integration in HACS belegt. Wer 1.x nutzt, muss die Integration einmal entfernen und neu einrichten, siehe „Umstieg von 1.x" in der README.
 
 * Fahrgestellnummer und BMW-Konto-ID erscheinen in Logs oberhalb der Stufe „debug" nur noch mit den letzten vier Zeichen.
 * Englische Dokumentation (`README.en.md`).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate custom_components/bmw_cardata/catalogue.py from BMW's public
+"""Regenerate custom_components/bmw_ha_cardata_stream/catalogue.py from BMW's public
 telematics data catalogue (https://www.bmw.de/de-de/mybmw/public/cardata-telematic-catalogue).
 
 Only the technical facts are kept: descriptor, unit, data type. Run from the
@@ -14,7 +14,7 @@ import urllib.request
 
 URL = ("https://www.bmw.de/de-de/utilities/bmw/api/cd/catalogue"
        "?streamable=false&offset={offset}&q=&category=")
-TARGET = pathlib.Path(__file__).resolve().parent.parent / "custom_components/bmw_cardata/catalogue.py"
+TARGET = pathlib.Path(__file__).resolve().parent.parent / "custom_components/bmw_ha_cardata_stream/catalogue.py"
 
 
 def fetch() -> dict[str, dict]:

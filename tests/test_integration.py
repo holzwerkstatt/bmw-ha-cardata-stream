@@ -15,11 +15,11 @@ from pytest_homeassistant_custom_component.common import (
 import asyncio
 from unittest.mock import patch
 
-from custom_components.bmw_cardata.auth import BMWAuth, BMWAuthError, BMWAuthTransientError
-from custom_components.bmw_cardata.api import BMWApi
-from custom_components.bmw_cardata.const import DOMAIN
-from custom_components.bmw_cardata.descriptors import CONTAINER_DESCRIPTORS, NO_ENTITY, NOT_IN_CATALOGUE
-from custom_components.bmw_cardata.descriptors import descriptor_to_key
+from custom_components.bmw_ha_cardata_stream.auth import BMWAuth, BMWAuthError, BMWAuthTransientError
+from custom_components.bmw_ha_cardata_stream.api import BMWApi
+from custom_components.bmw_ha_cardata_stream.const import DOMAIN
+from custom_components.bmw_ha_cardata_stream.descriptors import CONTAINER_DESCRIPTORS, NO_ENTITY, NOT_IN_CATALOGUE
+from custom_components.bmw_ha_cardata_stream.descriptors import descriptor_to_key
 
 from .conftest import VIN, FakeLogin
 
@@ -316,8 +316,8 @@ async def test_unknown_descriptor_gets_an_entity(hass, entry, login, stream):
 
 
 def test_every_catalogue_descriptor_has_a_definition():
-    from custom_components.bmw_cardata.catalogue import CATALOGUE
-    from custom_components.bmw_cardata.descriptors import DESCRIPTOR_MAP, NO_ENTITY, descriptor_to_key
+    from custom_components.bmw_ha_cardata_stream.catalogue import CATALOGUE
+    from custom_components.bmw_ha_cardata_stream.descriptors import DESCRIPTOR_MAP, NO_ENTITY, descriptor_to_key
 
     missing = [d for d in CATALOGUE if d not in DESCRIPTOR_MAP and d not in NO_ENTITY]
     assert not missing
@@ -442,7 +442,7 @@ async def test_concurrent_refreshes_send_one_request():
 async def test_logs_above_debug_do_not_contain_the_vin(hass, entry, login, stream, api, caplog):
     import logging
 
-    caplog.set_level(logging.INFO, logger="custom_components.bmw_cardata")
+    caplog.set_level(logging.INFO, logger="custom_components.bmw_ha_cardata_stream")
     api.telematic = {SOC: {"value": "70", "unit": "percent", "timestamp": None}}
     await _setup(hass, entry)
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
@@ -454,7 +454,7 @@ async def test_logs_above_debug_do_not_contain_the_vin(hass, entry, login, strea
 
 
 def test_mask():
-    from custom_components.bmw_cardata.helpers import mask, mask_all
+    from custom_components.bmw_ha_cardata_stream.helpers import mask, mask_all
 
     assert mask(VIN) == "…0001"
     assert mask(None) == "…" and mask("abc") == "…"
