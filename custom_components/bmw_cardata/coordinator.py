@@ -39,6 +39,7 @@ from .descriptors import (
     descriptor_to_key,
     register_dynamic,
 )
+from .helpers import mask, mask_all
 from .stream import BMWStream
 
 _LOGGER = logging.getLogger(__name__)
@@ -178,14 +179,14 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             _LOGGER.info(
                 "Using cached VINs (%d): %s (skipping API call)",
                 len(self.vins),
-                self.vins,
+                mask_all(self.vins),
             )
         else:
             # No cached VINs - must call API
             try:
                 _LOGGER.info("Fetching vehicle mappings from BMW API...")
                 self.vins = await self.api.get_primary_vins()
-                _LOGGER.info("Found %d vehicles: %s", len(self.vins), self.vins)
+                _LOGGER.info("Found %d vehicles: %s", len(self.vins), mask_all(self.vins))
 
                 # Save to config entry so we don't need API next time
                 if self.vins:
@@ -205,17 +206,17 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 continue  # Skip - we have cached info
 
             try:
-                _LOGGER.info("Fetching basic data for %s from BMW API...", vin)
+                _LOGGER.info("Fetching basic data for %s from BMW API...", mask(vin))
                 basic_data = await self.api.get_basic_data(vin)
                 self.vehicle_info[vin] = basic_data
                 _LOGGER.info(
                     "Vehicle %s: %s %s",
-                    vin,
+                    mask(vin),
                     basic_data.get("brand", "Unknown"),
                     _model_of(basic_data) or "Unknown",
                 )
             except BMWApiError as err:
-                _LOGGER.warning("Failed to get basic data for %s: %s", vin, err)
+                _LOGGER.warning("Failed to get basic data for %s: %s", mask(vin), err)
                 # not cached: it is fetched again on the next start
                 self.vehicle_info.setdefault(vin, {})
 
@@ -557,7 +558,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                     data = await self.api.get_telematic_data(vin, container_id)
 
                 if not data:
-                    _LOGGER.warning("Empty telematic data response for %s", vin)
+                    _LOGGER.warning("Empty telematic data response for %s", mask(vin))
                     continue
 
                 parsed = self._parse_telematic_response(data)
@@ -565,14 +566,14 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                     _LOGGER.info(
                         "Parsed %d descriptors from telematic API for %s",
                         len(parsed),
-                        vin,
+                        mask(vin),
                     )
                     # same path as the stream: keeps last values on null
                     self._apply_stream_message(vin, parsed)
                 else:
                     _LOGGER.warning(
                         "No descriptors found in API response for %s (structure: %s)",
-                        vin,
+                        mask(vin),
                         self._describe_structure(data),
                     )
 
@@ -584,7 +585,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 _LOGGER.error("BMW refused the login, skipping fetch: %s", err)
                 break
             except BMWApiError as err:
-                _LOGGER.warning("Failed to fetch telematic data for %s: %s", vin, err)
+                _LOGGER.warning("Failed to fetch telematic data for %s: %s", mask(vin), err)
 
     def _parse_telematic_response(self, data: dict[str, Any]) -> dict[str, Any]:
         """Parse a telematic data response into {descriptor: {value, unit, timestamp}}.

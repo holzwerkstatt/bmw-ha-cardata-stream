@@ -437,3 +437,25 @@ async def test_concurrent_refreshes_send_one_request():
 
         await auth.refresh_access_token()    # a later refresh still runs
         assert requests == ["refresh0", "refresh1"]
+
+
+async def test_logs_above_debug_do_not_contain_the_vin(hass, entry, login, stream, api, caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="custom_components.bmw_cardata")
+    api.telematic = {SOC: {"value": "70", "unit": "percent", "timestamp": None}}
+    await _setup(hass, entry)
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+    await hass.async_block_till_done()
+
+    messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
+    assert any("…0001" in m for m in messages)          # still recognisable
+    assert not [m for m in messages if VIN in m or "gcid-1" in m]
+
+
+def test_mask():
+    from custom_components.bmw_cardata.helpers import mask, mask_all
+
+    assert mask(VIN) == "…0001"
+    assert mask(None) == "…" and mask("abc") == "…"
+    assert mask_all([VIN, "WBA00000000000002"]) == "…0001, …0002"

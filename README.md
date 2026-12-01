@@ -7,9 +7,9 @@ Türen, Reifendruck, Standort und mehr), und legt sie als Sensoren an.
 Die Integration kann nur lesen. Befehle an das Fahrzeug (Verriegeln,
 Klimatisieren, Laden starten) bietet BMW CarData nicht an.
 
-*English summary: unofficial, read-only Home Assistant integration for BMW
-CarData (MQTT stream plus REST fallback). Not affiliated with BMW. Use at your
-own risk, no warranty. Documentation is in German.*
+*English: unofficial, read-only Home Assistant integration for BMW CarData
+(MQTT stream plus REST on request). Not affiliated with BMW. Use at your own
+risk, no warranty. → [English documentation](README.en.md)*
 
 ## ⚠️ Nutzung auf eigene Gefahr
 
@@ -30,6 +30,8 @@ und wird von BMW weder unterstützt noch geprüft.
 * **Persönliche Daten.** Fahrgestellnummer, Standort und Zugangstoken liegen
   in deinem Home Assistant. Mit Protokollstufe „debug" stehen Standort und
   Fahrgestellnummer auch im Log. Prüfe Logs, bevor du sie weitergibst.
+  Oberhalb der Stufe „debug" protokolliert die Integration von
+  Fahrgestellnummer und Konto-ID nur die letzten vier Zeichen.
 * **Begrenztes Kontingent.** BMW erlaubt 50 Abfragen pro Tag über die
   REST-Schnittstelle. Der Dienst `bmw_cardata.fetch_data` verbraucht davon.
 
@@ -76,7 +78,8 @@ erscheinen so ohne Update.
 ## Voraussetzungen
 
 * Home Assistant 2025.3 oder neuer (im Betrieb getestet mit 2026.11, die
-  automatischen Tests laufen mit 2026.2)
+  automatischen Tests laufen mit 2026.2). Das Icon der Integration erscheint
+  ab 2026.3.
 * Ein BMW oder Mini mit aktivem ConnectedDrive-Vertrag in der EU
 * Ein BMW-Konto, in dem das Fahrzeug als Hauptnutzer eingetragen ist
 * Ausgehende Verbindungen von Home Assistant zu `customer.bmwgroup.com`,
@@ -152,7 +155,8 @@ BMW gibt Daten über REST nur für einen sogenannten Container heraus, eine
 Liste von Datenpunkten im BMW-Konto. Beim ersten Aufruf legt die Integration
 dafür einen Container mit dem Namen „Home Assistant" an (zwei zusätzliche
 Abfragen) und verwendet ihn danach weiter. BMW erlaubt zehn Container je
-Konto. Einige Datenpunkte liefert BMW nur über den Stream oder nur über
+Konto. Lehnt BMW den Container ab, wird er gelöscht und höchstens einmal pro
+Aufruf ersetzt. Einige Datenpunkte liefert BMW nur über den Stream oder nur über
 eigene Abfragen; sie fehlen in der REST-Antwort.
 
 ## Fehlersuche

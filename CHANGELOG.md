@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3.2
+
+* Fahrgestellnummer und BMW-Konto-ID erscheinen in Logs oberhalb der Stufe „debug" nur noch mit den letzten vier Zeichen.
+* Englische Dokumentation (`README.en.md`).
+* Automatische Prüfungen auf GitHub: HACS-Validierung, hassfest und Tests.
+
 ## 1.3.1
 
 * `fetch_data`: Lehnt BMW den Container ab (400/403), wird er gelöscht und höchstens einmal pro Aufruf ersetzt. Vorher entstand bei fehlender Berechtigung bei jedem Aufruf und für jedes Fahrzeug ein neuer Container, bis BMWs Grenze von zehn erreicht war.

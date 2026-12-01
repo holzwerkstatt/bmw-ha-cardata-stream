@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 import aiohttp
 
+from .helpers import mask
 from .const import (
     BMW_DEVICE_CODE_URL,
     BMW_OAUTH_SCOPES,
@@ -212,7 +213,7 @@ class BMWAuth:
                 if resp.status == 200:
                     # Success! Store tokens
                     self._store_tokens(result)
-                    _LOGGER.info("Successfully authenticated with BMW (gcid=%s)", self.gcid)
+                    _LOGGER.info("Successfully authenticated with BMW (gcid=%s)", mask(self.gcid))
                     return True
 
                 # Error responses
