@@ -15,11 +15,11 @@ from pytest_homeassistant_custom_component.common import (
 import asyncio
 from unittest.mock import patch
 
-from custom_components.bmw_cardata.auth import BMWAuth, BMWAuthError, BMWAuthTransientError
-from custom_components.bmw_cardata.api import BMWApi
-from custom_components.bmw_cardata.const import DOMAIN
-from custom_components.bmw_cardata.descriptors import CONTAINER_DESCRIPTORS, NO_ENTITY, NOT_IN_CATALOGUE
-from custom_components.bmw_cardata.descriptors import descriptor_to_key
+from custom_components.bmw_ha_cardata_stream.auth import BMWAuth, BMWAuthError, BMWAuthTransientError
+from custom_components.bmw_ha_cardata_stream.api import BMWApi
+from custom_components.bmw_ha_cardata_stream.const import DOMAIN
+from custom_components.bmw_ha_cardata_stream.descriptors import CONTAINER_DESCRIPTORS, NO_ENTITY, NOT_IN_CATALOGUE
+from custom_components.bmw_ha_cardata_stream.descriptors import descriptor_to_key
 
 from .conftest import VIN, FakeLogin
 
@@ -111,11 +111,11 @@ async def test_watchdog_brings_stream_back(hass, entry, login, stream):
     fake.connected = False                      # paho gave up
 
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=5, seconds=1))
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.reconnects == 0                 # first miss: leave it to paho
 
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=10, seconds=2))
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.reconnects == 1
     assert fake.connected
 
@@ -130,7 +130,7 @@ async def test_watchdog_starts_stream_that_failed_at_setup(hass, entry, login, s
     stream.connect_result = True
     for minutes in (5, 10):
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes, seconds=minutes))
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.connected
 
 
@@ -316,8 +316,8 @@ async def test_unknown_descriptor_gets_an_entity(hass, entry, login, stream):
 
 
 def test_every_catalogue_descriptor_has_a_definition():
-    from custom_components.bmw_cardata.catalogue import CATALOGUE
-    from custom_components.bmw_cardata.descriptors import DESCRIPTOR_MAP, NO_ENTITY, descriptor_to_key
+    from custom_components.bmw_ha_cardata_stream.catalogue import CATALOGUE
+    from custom_components.bmw_ha_cardata_stream.descriptors import DESCRIPTOR_MAP, NO_ENTITY, descriptor_to_key
 
     missing = [d for d in CATALOGUE if d not in DESCRIPTOR_MAP and d not in NO_ENTITY]
     assert not missing
@@ -437,3 +437,25 @@ async def test_concurrent_refreshes_send_one_request():
 
         await auth.refresh_access_token()    # a later refresh still runs
         assert requests == ["refresh0", "refresh1"]
+
+
+async def test_logs_above_debug_do_not_contain_the_vin(hass, entry, login, stream, api, caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="custom_components.bmw_ha_cardata_stream")
+    api.telematic = {SOC: {"value": "70", "unit": "percent", "timestamp": None}}
+    await _setup(hass, entry)
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+    await hass.async_block_till_done()
+
+    messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
+    assert any("…0001" in m for m in messages)          # still recognisable
+    assert not [m for m in messages if VIN in m or "gcid-1" in m]
+
+
+def test_mask():
+    from custom_components.bmw_ha_cardata_stream.helpers import mask, mask_all
+
+    assert mask(VIN) == "…0001"
+    assert mask(None) == "…" and mask("abc") == "…"
+    assert mask_all([VIN, "WBA00000000000002"]) == "…0001, …0002"

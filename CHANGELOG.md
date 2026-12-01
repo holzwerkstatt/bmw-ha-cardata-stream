@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.0.0
+
+**Umbenennung, nicht kompatibel:** Die Domain heißt jetzt `bmw_ha_cardata_stream` (vorher `bmw_cardata`), der Ordner `custom_components/bmw_ha_cardata_stream`, der Dienst `bmw_ha_cardata_stream.fetch_data`. Der alte Name ist bereits von einer anderen Integration in HACS belegt. Wer 1.x nutzt, muss die Integration einmal entfernen und neu einrichten, siehe „Umstieg von 1.x" in der README.
+
+* Fahrgestellnummer und BMW-Konto-ID erscheinen in Logs oberhalb der Stufe „debug" nur noch mit den letzten vier Zeichen.
+* Dokumentation auch auf Englisch, Französisch und Spanisch (KI-generierte Übersetzungen).
+* Automatische Prüfungen auf GitHub: HACS-Validierung, hassfest und Tests.
+
 ## 1.3.1
 
 * `fetch_data`: Lehnt BMW den Container ab (400/403), wird er gelöscht und höchstens einmal pro Aufruf ersetzt. Vorher entstand bei fehlender Berechtigung bei jedem Aufruf und für jedes Fahrzeug ein neuer Container, bis BMWs Grenze von zehn erreicht war.

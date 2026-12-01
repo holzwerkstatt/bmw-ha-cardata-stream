@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Final
 
-DOMAIN: Final = "bmw_cardata"
+DOMAIN: Final = "bmw_ha_cardata_stream"
 
 # Configuration keys
 CONF_CLIENT_ID: Final = "client_id"
@@ -34,7 +34,7 @@ BMW_CONTAINERS_URL: Final = f"{BMW_API_BASE}/customers/containers"
 # REST data is only handed out for the keys of a "container" (BMW limit: 10
 # containers per account). The integration creates one with this name.
 CONTAINER_NAME: Final = "Home Assistant"
-CONTAINER_PURPOSE: Final = "Home Assistant bmw_cardata integration"
+CONTAINER_PURPOSE: Final = "Home Assistant bmw_ha_cardata_stream integration"
 
 # BMW MQTT Stream
 BMW_MQTT_HOST: Final = "customer.streaming-cardata.bmwgroup.com"

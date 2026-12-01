@@ -21,6 +21,7 @@ from paho.mqtt.properties import Properties
 from paho.mqtt.packettypes import PacketTypes
 
 from .const import BMW_MQTT_HOST, BMW_MQTT_PORT
+from .helpers import mask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -147,7 +148,7 @@ class BMWStream:
         if rc_int == 0:
             self._connected = True
             self._disconnect_count = 0
-            _LOGGER.info("✓ Connected to BMW MQTT (gcid=%s)", self.gcid)
+            _LOGGER.info("✓ Connected to BMW MQTT (gcid=%s)", mask(self.gcid))
 
             # Subscribe per vehicle (BMW delivers with QoS 0 in any case)
             # Format: <GCID>/<VIN> - one subscription per vehicle
@@ -156,18 +157,18 @@ class BMWStream:
                     topic = f"{self.gcid}/{vin}"
                     result, _mid = client.subscribe(topic, qos=1)
                     if result == mqtt.MQTT_ERR_SUCCESS:
-                        _LOGGER.info("✓ Subscribed to: %s (QoS 1)", topic)
+                        _LOGGER.info("✓ Subscribed to vehicle %s (QoS 1)", mask(vin))
                     else:
                         _LOGGER.error(
-                            "✗ Failed to subscribe to %s: %s", topic, result
+                            "✗ Failed to subscribe to vehicle %s: %s", mask(vin), result
                         )
             else:
                 # Fallback: subscribe to wildcard if no VINs known yet
                 topic = f"{self.gcid}/+"
                 result, _mid = client.subscribe(topic, qos=1)
                 _LOGGER.warning(
-                    "No VINs known, subscribing to wildcard %s (rc=%s)",
-                    topic,
+                    "No VINs known, subscribing to wildcard %s/+ (rc=%s)",
+                    mask(self.gcid),
                     result,
                 )
         else:

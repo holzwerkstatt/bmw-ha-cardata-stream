@@ -7,9 +7,14 @@ Türen, Reifendruck, Standort und mehr), und legt sie als Sensoren an.
 Die Integration kann nur lesen. Befehle an das Fahrzeug (Verriegeln,
 Klimatisieren, Laden starten) bietet BMW CarData nicht an.
 
-*English summary: unofficial, read-only Home Assistant integration for BMW
-CarData (MQTT stream plus REST fallback). Not affiliated with BMW. Use at your
-own risk, no warranty. Documentation is in German.*
+*English: unofficial, read-only Home Assistant integration for BMW CarData
+(MQTT stream plus REST on request). Not affiliated with BMW. Use at your own
+risk, no warranty.*
+
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
+Die englische, französische und spanische Fassung sind KI-generierte
+Übersetzungen dieser Dokumentation.
 
 ## ⚠️ Nutzung auf eigene Gefahr
 
@@ -30,8 +35,10 @@ und wird von BMW weder unterstützt noch geprüft.
 * **Persönliche Daten.** Fahrgestellnummer, Standort und Zugangstoken liegen
   in deinem Home Assistant. Mit Protokollstufe „debug" stehen Standort und
   Fahrgestellnummer auch im Log. Prüfe Logs, bevor du sie weitergibst.
+  Oberhalb der Stufe „debug" protokolliert die Integration von
+  Fahrgestellnummer und Konto-ID nur die letzten vier Zeichen.
 * **Begrenztes Kontingent.** BMW erlaubt 50 Abfragen pro Tag über die
-  REST-Schnittstelle. Der Dienst `bmw_cardata.fetch_data` verbraucht davon.
+  REST-Schnittstelle. Der Dienst `bmw_ha_cardata_stream.fetch_data` verbraucht davon.
 
 * **Dein Vertrag mit BMW.** Du nutzt BMW CarData mit deinem eigenen
   BMW-Konto und deiner eigenen Client-ID. Es gelten die Bedingungen, die du
@@ -76,7 +83,8 @@ erscheinen so ohne Update.
 ## Voraussetzungen
 
 * Home Assistant 2025.3 oder neuer (im Betrieb getestet mit 2026.11, die
-  automatischen Tests laufen mit 2026.2)
+  automatischen Tests laufen mit 2026.2). Das Icon der Integration erscheint
+  ab 2026.3.
 * Ein BMW oder Mini mit aktivem ConnectedDrive-Vertrag in der EU
 * Ein BMW-Konto, in dem das Fahrzeug als Hauptnutzer eingetragen ist
 * Ausgehende Verbindungen von Home Assistant zu `customer.bmwgroup.com`,
@@ -87,6 +95,22 @@ erscheinen so ohne Update.
 
 Mit der Installation bestätigst du, den Abschnitt „Nutzung auf eigene Gefahr"
 gelesen zu haben.
+
+### Umstieg von 1.x (Domain `bmw_cardata`)
+
+Ab 2.0.0 heißt die Integration intern `bmw_ha_cardata_stream`. Home
+Assistant behandelt sie deshalb als neue Integration:
+
+1. Einstellungen → Geräte & Dienste → BMW CarData → **Löschen**.
+2. Den alten Ordner `<config>/custom_components/bmw_cardata` löschen
+   (mit HACS: die alte Version dort entfernen).
+3. Die neue Version installieren und Home Assistant neu starten.
+4. Die Integration wie unten beschrieben neu hinzufügen.
+
+Die Entitäts-IDs bleiben gleich, wenn die alten Entitäten vorher gelöscht
+wurden. Der Verlauf der alten Entitäten wird nicht übernommen.
+Automationen, die den Dienst `bmw_cardata.fetch_data` aufrufen, auf
+`bmw_ha_cardata_stream.fetch_data` umstellen.
 
 ### 1. CarData im BMW-Portal einrichten
 
@@ -108,8 +132,8 @@ Sprache ab.
 
 ### 2. Integration kopieren
 
-Den Ordner `custom_components/bmw_cardata` aus diesem Repository nach
-`<config>/custom_components/bmw_cardata` deiner Home-Assistant-Installation
+Den Ordner `custom_components/bmw_ha_cardata_stream` aus diesem Repository nach
+`<config>/custom_components/bmw_ha_cardata_stream` deiner Home-Assistant-Installation
 kopieren. `<config>` ist der Ordner, in dem `configuration.yaml` liegt.
 
 Mit HACS: dieses Repository als benutzerdefiniertes Repository vom Typ
@@ -144,7 +168,7 @@ Fahrzeug. Die Sensornamen sind englisch.
 
 ## Dienst
 
-`bmw_cardata.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
+`bmw_ha_cardata_stream.fetch_data` holt die Daten einmal über die REST-Schnittstelle.
 Jeder Aufruf verbraucht je Fahrzeug eine der 50 täglichen Abfragen. Sind
 mehrere BMW-Konten eingerichtet, fragt der Dienst alle ab.
 
@@ -152,7 +176,8 @@ BMW gibt Daten über REST nur für einen sogenannten Container heraus, eine
 Liste von Datenpunkten im BMW-Konto. Beim ersten Aufruf legt die Integration
 dafür einen Container mit dem Namen „Home Assistant" an (zwei zusätzliche
 Abfragen) und verwendet ihn danach weiter. BMW erlaubt zehn Container je
-Konto. Einige Datenpunkte liefert BMW nur über den Stream oder nur über
+Konto. Lehnt BMW den Container ab, wird er gelöscht und höchstens einmal pro
+Aufruf ersetzt. Einige Datenpunkte liefert BMW nur über den Stream oder nur über
 eigene Abfragen; sie fehlen in der REST-Antwort.
 
 ## Fehlersuche
@@ -173,7 +198,7 @@ Ausführliches Log in `configuration.yaml`:
 ```yaml
 logger:
   logs:
-    custom_components.bmw_cardata: debug
+    custom_components.bmw_ha_cardata_stream: debug
 ```
 
 Achtung: Das Log enthält dann Fahrgestellnummer und Standort.

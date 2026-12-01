@@ -1,0 +1,245 @@
+# BMW CarData pour Home Assistant
+
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
+> **Remarque :** ce texte est une traduction générée par IA de la
+> documentation allemande. En cas de doute, la [version allemande](README.md)
+> fait foi.
+
+Intégration Home Assistant non officielle pour **BMW CarData**. Elle lit les
+données que BMW met à disposition via CarData (niveau de charge, autonomie,
+portes, pression des pneus, position et plus) et crée des capteurs pour
+celles-ci.
+
+L'intégration fonctionne en lecture seule. BMW CarData ne propose aucune
+commande vers le véhicule (verrouillage, climatisation, démarrage de la
+charge).
+
+## ⚠️ Utilisation à vos risques et périls
+
+Il s'agit d'un projet personnel. Il n'a aucun lien avec BMW AG et n'est ni
+soutenu ni vérifié par BMW.
+
+* **Aucune garantie, aucune responsabilité.** Le logiciel est fourni sans
+  aucune garantie. L'auteur n'est pas responsable des dommages, pertes de
+  données, valeurs erronées, comptes bloqués ou de leurs conséquences.
+* **Très peu testé.** Développé et utilisé avec un seul véhicule (BMW i4).
+  Les autres modèles, les Mini et les véhicules thermiques ne sont pas
+  testés.
+* **BMW peut modifier l'interface à tout moment** ou en restreindre l'accès.
+  L'intégration cessera alors de fonctionner sans préavis.
+* **Les valeurs peuvent être obsolètes ou fausses.** L'intégration affiche
+  la dernière valeur connue, même si BMW n'a rien envoyé de nouveau depuis
+  longtemps. Ne vous y fiez pour rien d'important (par exemple « la voiture
+  est verrouillée »).
+* **Données personnelles.** Le numéro d'identification du véhicule (VIN), la
+  position et les jetons d'accès sont stockés dans votre Home Assistant. Au
+  niveau de journalisation « debug », la position et le VIN apparaissent
+  aussi dans le journal. Vérifiez les journaux avant de les partager.
+  Au-dessus du niveau « debug », l'intégration n'enregistre que les quatre
+  derniers caractères du VIN et de l'identifiant de compte.
+* **Quota limité.** BMW autorise 50 requêtes par jour sur l'interface REST.
+  Le service `bmw_ha_cardata_stream.fetch_data` consomme ce quota.
+* **Votre contrat avec BMW.** Vous utilisez BMW CarData avec votre propre
+  compte BMW et votre propre identifiant client. Les conditions acceptées
+  dans le portail BMW s'appliquent ; leur respect relève de votre
+  responsabilité.
+
+Si vous n'êtes pas d'accord, n'installez pas l'intégration.
+
+### Pas d'assistance
+
+Il n'existe aucun droit à de l'aide, à des corrections ou à des évolutions.
+Je ne lis les tickets et questions sur GitHub qu'occasionnellement et n'y
+réponds pas de manière fiable. Les demandes concernant d'autres modèles ne
+peuvent pas être vérifiées faute de véhicule. Si vous avez besoin de quelque
+chose, vous pouvez adapter le code selon la licence.
+
+## Fonctionnalités
+
+| Domaine | Étendue |
+|---|---|
+| Capteurs | les quelque 290 points de données du catalogue BMW, dont environ 70 sous forme de capteurs binaires (portes, fenêtres, charge …) |
+| Position | un `device_tracker` par véhicule |
+| Transmission | flux MQTT de BMW (en continu) ; l'interface REST n'est utilisée que sur demande via le service |
+| Connexion | procédure par code d'appareil de BMW, aucun mot de passe dans Home Assistant |
+| Plusieurs véhicules | tous les véhicules du compte BMW |
+
+Un capteur n'est créé qu'une fois que BMW a envoyé le point de données
+correspondant. Lesquels dépend du modèle.
+
+**Points de données pris en charge.** L'intégration connaît tous les points
+de données du catalogue télématique de BMW (état novembre 2026), y compris
+ceux des véhicules thermiques, hybrides rechargeables et Mini. Environ 120
+d'entre eux ont des noms, unités et icônes choisis à la main et ont été
+vérifiés avec une BMW i4. Les autres sont générés à partir du catalogue :
+leur nom découle du chemin technique (par ex. « Drivetrain Fuel System
+Remaining Fuel »), unité et type proviennent du catalogue. Ils ne sont pas
+testés.
+
+Si BMW envoie un point de données qui ne figure dans aucune liste,
+l'intégration crée un simple capteur texte. Les nouvelles données de BMW
+apparaissent ainsi sans mise à jour.
+
+## Prérequis
+
+* Home Assistant 2025.3 ou plus récent (utilisé avec 2026.11, tests
+  automatiques avec 2026.2). L'icône de l'intégration s'affiche à partir de
+  2026.3.
+* Une BMW ou Mini avec un contrat ConnectedDrive actif dans l'UE
+* Un compte BMW dans lequel vous êtes enregistré comme utilisateur principal
+  du véhicule
+* Connexions sortantes de Home Assistant vers `customer.bmwgroup.com`,
+  `api-cardata.bmwgroup.com` (port 443) et
+  `customer.streaming-cardata.bmwgroup.com` (port 9000)
+
+## Installation
+
+En installant, vous confirmez avoir lu la section « Utilisation à vos
+risques et périls ».
+
+### Migration depuis 1.x (domaine `bmw_cardata`)
+
+Depuis la version 2.0.0, le domaine de l'intégration est
+`bmw_ha_cardata_stream`. Home Assistant la traite donc comme une nouvelle
+intégration :
+
+1. Paramètres → Appareils et services → BMW CarData → **Supprimer**.
+2. Supprimer l'ancien dossier `<config>/custom_components/bmw_cardata`
+   (avec HACS : y supprimer l'ancienne version).
+3. Installer la nouvelle version et redémarrer Home Assistant.
+4. Ajouter de nouveau l'intégration comme décrit ci-dessous.
+
+Les identifiants d'entité restent identiques si les anciennes entités ont
+été supprimées auparavant. L'historique des anciennes entités n'est pas
+repris. Modifiez les automatisations qui appellent
+`bmw_cardata.fetch_data` pour utiliser `bmw_ha_cardata_stream.fetch_data`.
+
+### 1. Configurer CarData dans le portail BMW
+
+1. Se connecter au portail BMW de votre pays (Allemagne :
+   <https://www.bmw.de/de-de/mybmw/vehicle-overview>, Mini :
+   <https://www.mini.de/de-de/mymini/vehicle-overview>) et ouvrir
+   **BMW CarData** pour le véhicule.
+2. **Créer un client CarData** en activant **CarData API** et
+   **CarData Stream**.
+3. Copier l'**identifiant client** (36 caractères avec tirets). Ne pas
+   cliquer sur « authentifier l'appareil », Home Assistant s'en charge.
+4. **Configurer le flux de données** et sélectionner les points de données
+   souhaités. Seuls les points sélectionnés sont envoyés ; sans sélection,
+   l'intégration reste vide.
+
+Les libellés du portail changent de temps à autre et dépendent de la
+langue.
+
+### 2. Installer l'intégration
+
+Avec HACS : ajouter ce dépôt comme dépôt personnalisé de type
+« Intégration » et l'installer.
+
+Manuellement : copier le dossier `custom_components/bmw_ha_cardata_stream`
+de ce dépôt vers `<config>/custom_components/bmw_ha_cardata_stream` de votre
+Home Assistant. `<config>` est le dossier qui contient
+`configuration.yaml`.
+
+### 3. Redémarrer Home Assistant
+
+### 4. Ajouter l'intégration
+
+1. Paramètres → Appareils et services → Ajouter une intégration →
+   « BMW CarData »
+2. Saisir l'identifiant client
+3. Ouvrir le lien affiché, se connecter avec le compte BMW et confirmer
+4. Seulement lorsque la page BMW affiche la confirmation, cliquer sur
+   « Valider » dans Home Assistant
+
+### 5. Attendre les données
+
+BMW n'envoie des données que lorsque quelque chose change sur le véhicule.
+Les capteurs apparaissent donc progressivement, par exemple après un
+verrouillage/déverrouillage ou un court trajet.
+
+## Entités
+
+La puissance de charge est affichée en kW. Le catalogue BMW indique des
+watts ; l'intégration convertit en fonction de l'unité envoyée par BMW. Si
+la valeur semble fausse d'un facteur 1000, merci de le signaler.
+
+L'appareil porte le nom de la marque et du modèle indiqués par BMW, par ex.
+« BMW i4 eDrive40 ». Home Assistant en dérive les noms des entités, par ex.
+`sensor.bmw_i4_edrive40_soc`.
+
+## Service
+
+`bmw_ha_cardata_stream.fetch_data` récupère les données une fois via
+l'interface REST. Chaque appel consomme une des 50 requêtes quotidiennes par
+véhicule. Si plusieurs comptes BMW sont configurés, le service les interroge
+tous.
+
+BMW ne fournit les données REST que pour un « conteneur », une liste de
+points de données dans le compte BMW. Lors de la première utilisation,
+l'intégration crée un conteneur nommé « Home Assistant » (deux requêtes
+supplémentaires) et le réutilise ensuite. BMW autorise dix conteneurs par
+compte. Si BMW refuse le conteneur, il est supprimé et remplacé au plus une
+fois par appel. Certains points de données ne sont disponibles que via le
+flux ou des requêtes dédiées et manquent dans la réponse REST.
+
+## Dépannage
+
+| Symptôme | Cause / solution |
+|---|---|
+| Aucun ou peu de capteurs | Aucun ou peu de points de données sélectionnés pour le flux dans le portail BMW ; ou le véhicule n'a encore rien envoyé |
+| Un capteur attendu n'apparaît jamais | Le point de données n'est pas sélectionné pour le flux, ou le véhicule ne le fournit pas |
+| Un capteur binaire affiche « inconnu » | BMW envoie un code texte inconnu de l'intégration ; merci de signaler la valeur brute (visible dans le journal debug) |
+| « Authentification expirée » | Effectuer la nouvelle connexion proposée dans Home Assistant |
+| Erreur « authorization_pending » lors de la configuration | « Valider » cliqué trop tôt ; confirmer sur la page BMW puis valider de nouveau |
+| Pas de connexion au flux | Port 9000 sortant bloqué (pare-feu) |
+| Après une coupure Internet, l'intégration ne se charge pas mais aucune reconnexion n'est demandée | Elle réessaie d'elle-même dès que BMW est de nouveau joignable |
+| Un nouveau véhicule du compte BMW n'apparaît pas | La liste des véhicules est enregistrée lors de la configuration : supprimer puis ajouter de nouveau l'intégration |
+
+Journal détaillé dans `configuration.yaml` :
+
+```yaml
+logger:
+  logs:
+    custom_components.bmw_ha_cardata_stream: debug
+```
+
+Attention : le journal contient alors le VIN et la position.
+
+## Limitations connues
+
+* Lecture seule, aucune fonction à distance.
+* Les capteurs générés à partir du catalogue ne sont pas testés ; le type
+  ou l'unité peuvent parfois ne pas convenir.
+* Après le renouvellement du jeton d'accès (environ toutes les 50 minutes),
+  l'intégration rétablit la connexion au flux ; aucune donnée n'arrive
+  pendant ce court instant.
+* BMW n'autorise qu'une connexion au flux par compte BMW. Si un second
+  programme utilise le même compte (par ex. evcc ou une autre instance Home
+  Assistant), les deux se déconnectent mutuellement.
+* Les utilisateurs secondaires d'un véhicule ne reçoivent aucune donnée de
+  BMW ; seuls les véhicules dont le compte est l'utilisateur principal sont
+  configurés.
+* Si la connexion au flux est durablement interrompue, l'intégration la
+  rétablit en dix minutes au plus.
+* Les tests s'exécutent contre un compte BMW simulé. En conditions réelles,
+  seule une BMW i4 a été essayée.
+
+## Tests
+
+```sh
+pip install pytest-homeassistant-custom-component "paho-mqtt>=2.0.0"
+pytest
+```
+
+`python3 tools/update_catalogue.py` met à jour le catalogue : le script
+télécharge le catalogue public de BMW et réécrit `catalogue.py`.
+
+## Origine et licence
+
+Implémentation propre. Les points de données proviennent de la
+documentation CarData de BMW (<https://bmw-cardata.bmwgroup.com>).
+
+Licence : MIT, voir [LICENSE](LICENSE). BMW et Mini sont des marques de
+BMW AG.

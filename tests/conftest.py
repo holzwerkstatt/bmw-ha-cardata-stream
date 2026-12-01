@@ -6,9 +6,9 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.bmw_cardata.api import BMWApi, BMWApiError
-from custom_components.bmw_cardata.auth import BMWAuth
-from custom_components.bmw_cardata.const import DOMAIN
+from custom_components.bmw_ha_cardata_stream.api import BMWApi, BMWApiError
+from custom_components.bmw_ha_cardata_stream.auth import BMWAuth
+from custom_components.bmw_ha_cardata_stream.const import DOMAIN
 
 VIN = "WBA00000000000001"   # made up
 
@@ -90,7 +90,7 @@ def login():
 def stream():
     FakeStream.instances = []
     FakeStream.connect_result = True
-    with patch("custom_components.bmw_cardata.coordinator.BMWStream", FakeStream):
+    with patch("custom_components.bmw_ha_cardata_stream.coordinator.BMWStream", FakeStream):
         yield FakeStream
 
 
