@@ -6,6 +6,7 @@
 * Fahrzeugbild, Ladehistorie und andere Listen werden nicht mehr per REST abgefragt und erhalten keinen Sensor mehr. Die von 1.3.0 dafür angelegten Sensoren werden beim Start entfernt.
 * Token-Erneuerung: Gleichzeitige Anfragen (Zeitplan, Stream-Überwachung, `fetch_data`) senden nur noch eine Anfrage an BMW. Vorher konnte die zweite mit dem schon verbrauchten Refresh-Token scheitern und eine unnötige Neuanmeldung auslösen.
 * `fetch_data` bricht bei einer Ablehnung der Anmeldung (HTTP 401) nicht mehr mit einem Fehler ab.
+* Eigenes Icon (Ordner `brand/`, angezeigt ab Home Assistant 2026.3).
 
 ## 1.3.0
 
