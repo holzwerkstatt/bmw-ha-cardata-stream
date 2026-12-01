@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.0.4
+
+* README: Links zu den Übersetzungen (English, Français, Español) stehen jetzt direkt unter dem Titel. Am Code hat sich nichts geändert.
+
 ## 2.0.3
 
 * Auch mit Protokollstufe „debug“ erscheinen Fahrgestellnummer und BMW-Konto-ID nur noch mit den letzten vier Zeichen. Position und Navigationsziel stehen nicht mehr im Log, die rohe MQTT-Nachricht ebenfalls nicht. Wer ein Debug-Log in einem Issue veröffentlicht, gibt diese Daten damit nicht mehr preis.
