@@ -288,7 +288,7 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         icon="mdi:lightning-bolt",
     ),
     "vehicle.cabin.infotainment.navigation.remainingRange": DescriptorMeta(
-        name="Tank Range Remaining",
+        name="Remaining Range",
         device_class=SensorDeviceClass.DISTANCE,
         unit=UnitOfLength.KILOMETERS,
         icon="mdi:gas-station",
@@ -413,28 +413,28 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         numeric=False,
     ),
     "vehicle.cabin.door.row1.driver.isOpen": DescriptorMeta(
-        name="Door Front Left",
+        name="Door Driver Front",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.DOOR,
         true_value=True,
         icon="mdi:car-door",
     ),
     "vehicle.cabin.door.row1.passenger.isOpen": DescriptorMeta(
-        name="Door Front Right",
+        name="Door Passenger Front",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.DOOR,
         true_value=True,
         icon="mdi:car-door",
     ),
     "vehicle.cabin.door.row2.driver.isOpen": DescriptorMeta(
-        name="Door Rear Left",
+        name="Door Driver Rear",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.DOOR,
         true_value=True,
         icon="mdi:car-door",
     ),
     "vehicle.cabin.door.row2.passenger.isOpen": DescriptorMeta(
-        name="Door Rear Right",
+        name="Door Passenger Rear",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.DOOR,
         true_value=True,
@@ -445,28 +445,28 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
     # CABIN WINDOWS
     # ================================================================
     "vehicle.cabin.window.row1.driver.status": DescriptorMeta(
-        name="Window Front Left",
+        name="Window Driver Front",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.WINDOW,
         true_value="OPEN",
         numeric=False,
     ),
     "vehicle.cabin.window.row1.passenger.status": DescriptorMeta(
-        name="Window Front Right",
+        name="Window Passenger Front",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.WINDOW,
         true_value="OPEN",
         numeric=False,
     ),
     "vehicle.cabin.window.row2.driver.status": DescriptorMeta(
-        name="Window Rear Left",
+        name="Window Driver Rear",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.WINDOW,
         true_value="OPEN",
         numeric=False,
     ),
     "vehicle.cabin.window.row2.passenger.status": DescriptorMeta(
-        name="Window Rear Right",
+        name="Window Passenger Rear",
         entity_type="binary_sensor",
         device_class=BinarySensorDeviceClass.WINDOW,
         true_value="OPEN",
@@ -557,7 +557,7 @@ DESCRIPTOR_MAP: dict[str, DescriptorMeta] = {
         icon="mdi:ev-plug-type2",
     ),
     "vehicle.body.flap.isPermanentlyUnlocked": DescriptorMeta(
-        name="Tank Flap Permanently Unlocked",
+        name="Flap Permanently Unlocked",
         entity_type="binary_sensor",
         true_value=True,
         icon="mdi:fuel",
