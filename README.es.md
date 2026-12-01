@@ -111,6 +111,16 @@ automatizaciones que llamen a `bmw_cardata.fetch_data` para que usen
 
 ### 1. Configurar CarData en el portal de BMW
 
+**Comprueba antes:**
+
+* Debes figurar en la cuenta BMW como **usuario principal** del vehículo.
+  Los usuarios secundarios no reciben datos de BMW; la integración no
+  configura esos vehículos.
+* BMW permite **una sola conexión al flujo por cuenta BMW**. Si otro
+  programa ya usa el flujo de CarData (por ejemplo evcc u otra instancia de
+  Home Assistant), se desconectan mutuamente. Detén el otro programa antes
+  de configurar la integración.
+
 1. Inicia sesión en el portal de BMW de tu país (Alemania:
    <https://www.bmw.de/de-de/mybmw/vehicle-overview>, Mini:
    <https://www.mini.de/de-de/mymini/vehicle-overview>) y abre
@@ -145,11 +155,30 @@ Home Assistant. `<config>` es la carpeta que contiene `configuration.yaml`.
 4. Solo cuando la página de BMW muestre la confirmación, pulsa «Enviar» en
    Home Assistant
 
+Si pulsas «Enviar» demasiado pronto, Home Assistant
+indica «authorization_pending»: confirma en la página de BMW y vuelve a
+enviar. El código mostrado es válido diez minutos; después, reinicia la
+configuración.
+
+Si el inicio de sesión caduca más adelante, Home Assistant ofrece un
+**nuevo inicio de sesión** en Ajustes → Dispositivos y servicios. Usa el
+mismo ID de cliente. Si has creado un nuevo cliente CarData en el portal de
+BMW, elimina la integración y vuelve a añadirla con el nuevo ID de cliente.
+
 ### 5. Esperar los datos
 
 BMW solo envía datos cuando algo cambia en el vehículo. Por eso los
 sensores aparecen poco a poco, por ejemplo tras bloquear y desbloquear o
 tras un trayecto corto.
+
+### Desvincular
+
+1. En Home Assistant: Ajustes → Dispositivos y servicios → BMW CarData →
+   **Eliminar**.
+2. En el portal de BMW, en **BMW CarData**, elimina el cliente CarData que
+   creaste para Home Assistant. Así se retira también el acceso por parte de
+   BMW.
+3. Si vendes el vehículo, retíralo además de tu cuenta BMW.
 
 ## Entidades
 
