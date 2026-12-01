@@ -975,5 +975,9 @@ for _descriptor, (_unit, _datatype) in CATALOGUE.items():
     if _descriptor not in DESCRIPTOR_MAP and _descriptor not in NO_ENTITY:
         DESCRIPTOR_MAP[_descriptor] = _meta_from_catalogue(_descriptor, _unit, _datatype)
 
-# Keys requested from the REST API (BMW rejects keys it does not know)
-CONTAINER_DESCRIPTORS: list[str] = sorted(CATALOGUE)
+# Keys requested from the REST API (BMW rejects keys it does not know).
+# NO_ENTITY keys are left out: nothing would show them, and the image and
+# lists only cost transfer.
+CONTAINER_DESCRIPTORS: list[str] = sorted(
+    descriptor for descriptor in CATALOGUE if descriptor not in NO_ENTITY
+)

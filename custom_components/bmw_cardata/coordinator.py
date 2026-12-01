@@ -9,6 +9,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -31,7 +32,13 @@ from .const import (
     TOKEN_REFRESH_INTERVAL,
     WATCHDOG_INTERVAL_MINUTES,
 )
-from .descriptors import CONTAINER_DESCRIPTORS, DESCRIPTOR_MAP, register_dynamic
+from .descriptors import (
+    CONTAINER_DESCRIPTORS,
+    DESCRIPTOR_MAP,
+    NO_ENTITY,
+    descriptor_to_key,
+    register_dynamic,
+)
 from .stream import BMWStream
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,9 +88,14 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         self.vins: list[str] = entry.data.get(CONF_VINS, [])
 
         # Descriptors BMW sent that are in no list: known again after a restart
-        self._extra_descriptors: dict[str, str] = dict(
-            entry.data.get(CONF_EXTRA_DESCRIPTORS, {})
-        )
+        # (1.3.0 also stored NO_ENTITY descriptors here; they are dropped)
+        self._extra_descriptors: dict[str, str] = {
+            descriptor: entity_type
+            for descriptor, entity_type in entry.data.get(
+                CONF_EXTRA_DESCRIPTORS, {}
+            ).items()
+            if descriptor not in NO_ENTITY
+        }
         for descriptor, entity_type in self._extra_descriptors.items():
             register_dynamic(descriptor, entity_type)
 
@@ -152,6 +164,8 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         except Exception as err:
             _LOGGER.error("Token validation failed: %s", err)
             raise
+
+        self._remove_no_entity_leftovers()
 
         # Load cached vehicle_info from config entry
         cached_info = self.entry.data.get(CONF_VEHICLE_INFO, {})
@@ -229,6 +243,35 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             "Initial setup complete. Waiting for MQTT data "
             "(REST API only on request via the fetch_data service)."
         )
+
+    def _remove_no_entity_leftovers(self) -> None:
+        """Clean up what 1.3.0 created for NO_ENTITY descriptors.
+
+        1.3.0 requested them over REST and turned them into text sensors
+        ("Look Image" ...). They are removed from the stored list of extra
+        descriptors and from the entity registry.
+        """
+        stored = self.entry.data.get(CONF_EXTRA_DESCRIPTORS, {})
+        if any(descriptor in NO_ENTITY for descriptor in stored):
+            self.hass.config_entries.async_update_entry(
+                self.entry,
+                data={
+                    **self.entry.data,
+                    CONF_EXTRA_DESCRIPTORS: dict(self._extra_descriptors),
+                },
+            )
+
+        registry = er.async_get(self.hass)
+        for vin in self.vins:
+            for descriptor in NO_ENTITY:
+                unique_id = f"{vin}_{descriptor_to_key(descriptor)}"
+                for platform in ("sensor", "binary_sensor"):
+                    entity_id = registry.async_get_entity_id(
+                        platform, DOMAIN, unique_id
+                    )
+                    if entity_id:
+                        _LOGGER.info("Removing entity without content: %s", entity_id)
+                        registry.async_remove(entity_id)
 
     async def _async_update_stream_token(self, id_token: str) -> None:
         """Reconnect the stream with a new token (in the executor)."""
@@ -360,6 +403,10 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
             else:
                 new_value = value_obj
 
+            # Image, lists, files: no entity is meant to show them
+            if descriptor in NO_ENTITY:
+                continue
+
             # Skip null/None updates - keep last known value
             if new_value is None:
                 _LOGGER.debug(
@@ -437,9 +484,10 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                     and container.get("containerId")
                 ):
                     stale.append(container["containerId"])
+        # The rejected container (`replace`) is deleted as well: a 403 may
+        # also mean missing permissions, and the container would otherwise
+        # stay on BMW's side and count towards the limit of ten.
         for container_id in stale:
-            if container_id == replace:
-                continue   # BMW already refuses it
             try:
                 await self.api.delete_container(container_id)
             except BMWRateLimitError:
@@ -473,12 +521,20 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         except BMWRateLimitError:
             _LOGGER.warning("Rate limit hit, skipping fetch")
             return
+        except BMWAuthError as err:
+            _LOGGER.error("BMW refused the login, skipping fetch: %s", err)
+            return
         except BMWApiError as err:
             _LOGGER.error("Could not prepare the BMW CarData container: %s", err)
             return
         if not container_id:
             return
 
+        # A rejected container is replaced at most once per call. If BMW
+        # also refuses the new one, the cause is not the container (e.g.
+        # the API is not enabled in the portal) and a further container
+        # would only use up quota and BMW's limit of ten containers.
+        replaced = False
         for vin in self.vins:
             try:
                 try:
@@ -486,7 +542,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                 except BMWRateLimitError:
                     raise
                 except BMWApiError as err:
-                    if err.status not in (400, 403):
+                    if err.status not in (400, 403) or replaced:
                         raise
                     # the stored container is gone or not ours any more
                     _LOGGER.warning(
@@ -494,6 +550,7 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
                         container_id,
                         err,
                     )
+                    replaced = True
                     container_id = await self._ensure_container(replace=container_id)
                     if not container_id:
                         return
@@ -521,6 +578,10 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
 
             except BMWRateLimitError:
                 _LOGGER.warning("Rate limit hit, skipping fetch")
+                break
+            except BMWAuthError as err:
+                # 401: the same token would fail for every other vehicle too
+                _LOGGER.error("BMW refused the login, skipping fetch: %s", err)
                 break
             except BMWApiError as err:
                 _LOGGER.warning("Failed to fetch telematic data for %s: %s", vin, err)

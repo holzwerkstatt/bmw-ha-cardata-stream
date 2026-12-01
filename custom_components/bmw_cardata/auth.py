@@ -1,6 +1,7 @@
 """BMW OAuth Device Code Flow with PKCE."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import logging
@@ -93,6 +94,11 @@ class BMWAuth:
         # PKCE
         self.code_verifier: str | None = None
         self.code_challenge: str | None = None
+
+        # One refresh at a time: BMW rotates the refresh token, so a second
+        # request with the same (now used) token fails with invalid_grant.
+        self._refresh_lock = asyncio.Lock()
+        self._refresh_count = 0
 
     def set_token_update_callback(
         self, callback: Callable[[], Any] | None
@@ -243,7 +249,21 @@ class BMWAuth:
             raise BMWAuthError(f"Network error: {err}") from err
 
     async def refresh_access_token(self, refresh_token: str | None = None) -> bool:
-        """Refresh the access token using a refresh token."""
+        """Refresh the access token using a refresh token.
+
+        Callers that arrive while another refresh is running wait for it and
+        use its result instead of sending the old refresh token again.
+        """
+        count_at_call = self._refresh_count
+        async with self._refresh_lock:
+            if refresh_token is None and self._refresh_count != count_at_call:
+                return True   # refreshed while we were waiting
+            await self._request_new_tokens(refresh_token)
+            self._refresh_count += 1
+            return True
+
+    async def _request_new_tokens(self, refresh_token: str | None = None) -> None:
+        """Exchange the refresh token for new tokens (one HTTP request)."""
         token_to_use = refresh_token or self.refresh_token
 
         if not token_to_use:
@@ -323,7 +343,6 @@ class BMWAuth:
 
                 self._store_tokens(result)
                 _LOGGER.debug("Successfully refreshed access token")
-                return True
 
         except aiohttp.ClientError as err:
             _LOGGER.warning("Network error during token refresh: %s", err)
