@@ -234,6 +234,18 @@ BMWs öffentlichen Katalog ab und schreibt `catalogue.py` neu.
 Die Tests starten eine Home-Assistant-Testinstanz und ersetzen Anmeldung und
 Stream durch Attrappen. Sie ersetzen keinen Test mit einem echten Fahrzeug.
 
+## Danksagung
+
+Beim Verständnis von BMWs Anmeldung und Stream-Verbindung haben diese
+Projekte geholfen. Sie dienten als Orientierung; der Code dieser
+Integration ist eine eigene Umsetzung.
+
+* [kvanbiesen/bmw-cardata-ha](https://github.com/kvanbiesen/bmw-cardata-ha)
+* [JjyKsi/bmw-cardata-ha](https://github.com/JjyKsi/bmw-cardata-ha)
+* [whi-tw/bmw-cardata-streaming-poc](https://github.com/whi-tw/bmw-cardata-streaming-poc)
+* [dj0abr/bmw-mqtt-bridge](https://github.com/dj0abr/bmw-mqtt-bridge)
+* [evcc](https://github.com/evcc-io/evcc)
+
 ## Herkunft und Lizenz
 
 Eigene Umsetzung. Die Datenpunkte stammen aus der BMW-Dokumentation zu
