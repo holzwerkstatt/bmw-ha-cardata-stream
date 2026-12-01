@@ -236,6 +236,18 @@ pytest
 `python3 tools/update_catalogue.py` met à jour le catalogue : le script
 télécharge le catalogue public de BMW et réécrit `catalogue.py`.
 
+## Remerciements
+
+Ces projets ont aidé à comprendre la connexion à BMW et au flux de
+données. Ils ont servi de référence ; le code de cette intégration est
+une implémentation propre.
+
+* [kvanbiesen/bmw-cardata-ha](https://github.com/kvanbiesen/bmw-cardata-ha)
+* [JjyKsi/bmw-cardata-ha](https://github.com/JjyKsi/bmw-cardata-ha)
+* [whi-tw/bmw-cardata-streaming-poc](https://github.com/whi-tw/bmw-cardata-streaming-poc)
+* [dj0abr/bmw-mqtt-bridge](https://github.com/dj0abr/bmw-mqtt-bridge)
+* [evcc](https://github.com/evcc-io/evcc)
+
 ## Origine et licence
 
 Implémentation propre. Les points de données proviennent de la
