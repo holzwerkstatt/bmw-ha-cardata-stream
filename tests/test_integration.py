@@ -459,3 +459,27 @@ def test_mask():
     assert mask(VIN) == "…0001"
     assert mask(None) == "…" and mask("abc") == "…"
     assert mask_all([VIN, "WBA00000000000002"]) == "…0001, …0002"
+
+
+def test_driver_side_names_do_not_assume_left_hand_drive():
+    """BMW keys say driver/passenger; on right-hand drive cars that is not left/right."""
+    from custom_components.bmw_ha_cardata_stream.descriptors import DESCRIPTOR_MAP
+
+    for descriptor, meta in DESCRIPTOR_MAP.items():
+        if ".driver" in descriptor or ".passenger" in descriptor:
+            assert "Left" not in meta.name and "Right" not in meta.name, descriptor
+
+
+async def test_renamed_sensor_keeps_its_entity_id(hass, entry, login, stream):
+    """A new name changes only what is shown; automations keep working."""
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "binary_sensor", DOMAIN, f"{VIN}_{descriptor_to_key(DOOR)}",
+        config_entry=entry, suggested_object_id="bmw_i4_edrive40_door_front_left")
+
+    await _setup(hass, entry)
+    await _send(hass, stream, {DOOR: True})
+
+    state = _state(hass, "binary_sensor", DOOR)
+    assert state.entity_id == old.entity_id == "binary_sensor.bmw_i4_edrive40_door_front_left"
+    assert state.attributes["friendly_name"].endswith("Door Driver Front")
