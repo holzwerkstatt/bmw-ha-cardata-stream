@@ -1,6 +1,9 @@
 # BMW CarData for Home Assistant
 
-*[Deutsche Version](README.md)*
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
+> **Note:** this text is an AI-generated translation of the German
+> documentation. If in doubt, the [German version](README.md) applies.
 
 Unofficial Home Assistant integration for **BMW CarData**. It reads the
 vehicle data BMW provides through CarData (state of charge, range, doors,

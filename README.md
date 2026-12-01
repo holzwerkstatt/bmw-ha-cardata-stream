@@ -9,7 +9,12 @@ Klimatisieren, Laden starten) bietet BMW CarData nicht an.
 
 *English: unofficial, read-only Home Assistant integration for BMW CarData
 (MQTT stream plus REST on request). Not affiliated with BMW. Use at your own
-risk, no warranty. → [English documentation](README.en.md)*
+risk, no warranty.*
+
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
+Die englische, französische und spanische Fassung sind KI-generierte
+Übersetzungen dieser Dokumentation.
 
 ## ⚠️ Nutzung auf eigene Gefahr
 
