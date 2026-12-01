@@ -31,11 +31,11 @@ ni lo revisa.
   nada nuevo en mucho tiempo. No confíes en ella para nada importante (por
   ejemplo, «el coche está bloqueado»).
 * **Datos personales.** El número de bastidor (VIN), la ubicación y los
-  tokens de acceso se guardan en tu Home Assistant. Con el nivel de registro
-  «debug», la ubicación y el VIN también aparecen en el registro. Revisa los
-  registros antes de compartirlos. Por encima del nivel «debug», la
-  integración solo registra los cuatro últimos caracteres del VIN y del
-  identificador de cuenta.
+  tokens de acceso se guardan en tu Home Assistant. La integración solo
+  registra los cuatro últimos caracteres del VIN y del identificador de
+  cuenta, también con el nivel «debug»; no escribe en el registro la
+  ubicación ni el destino de navegación. Otras partes de Home Assistant
+  pueden hacerlo igualmente. Revisa los registros antes de compartirlos.
 * **Cuota limitada.** BMW permite 50 consultas al día en la interfaz REST.
   El servicio `bmw_ha_cardata_stream.fetch_data` consume esa cuota.
 * **Tu contrato con BMW.** Usas BMW CarData con tu propia cuenta BMW y tu
@@ -226,7 +226,7 @@ logger:
     custom_components.bmw_ha_cardata_stream: debug
 ```
 
-Atención: el registro contiene entonces el VIN y la ubicación.
+El VIN, el identificador de cuenta y la ubicación aparecen ocultos. Aun así, revisa el registro antes de publicarlo en una incidencia.
 
 ## Limitaciones conocidas
 

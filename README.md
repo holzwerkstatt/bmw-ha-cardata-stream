@@ -33,10 +33,11 @@ und wird von BMW weder unterstützt noch geprüft.
   Verlasse dich für nichts Wichtiges darauf (zum Beispiel „Auto ist
   verriegelt").
 * **Persönliche Daten.** Fahrgestellnummer, Standort und Zugangstoken liegen
-  in deinem Home Assistant. Mit Protokollstufe „debug" stehen Standort und
-  Fahrgestellnummer auch im Log. Prüfe Logs, bevor du sie weitergibst.
-  Oberhalb der Stufe „debug" protokolliert die Integration von
-  Fahrgestellnummer und Konto-ID nur die letzten vier Zeichen.
+  in deinem Home Assistant. Die Integration protokolliert von
+  Fahrgestellnummer und Konto-ID nur die letzten vier Zeichen, auch mit
+  Protokollstufe „debug"; Position und Navigationsziel schreibt sie nicht ins
+  Log. Andere Teile von Home Assistant tun das unter Umständen doch. Prüfe
+  Logs, bevor du sie weitergibst.
 * **Begrenztes Kontingent.** BMW erlaubt 50 Abfragen pro Tag über die
   REST-Schnittstelle. Der Dienst `bmw_ha_cardata_stream.fetch_data` verbraucht davon.
 
@@ -230,7 +231,7 @@ logger:
     custom_components.bmw_ha_cardata_stream: debug
 ```
 
-Achtung: Das Log enthält dann Fahrgestellnummer und Standort.
+Fahrgestellnummer, Konto-ID und Position sind darin unkenntlich gemacht. Prüfe das Log trotzdem, bevor du es in einem Issue veröffentlichst.
 
 ## Bekannte Einschränkungen
 

@@ -21,7 +21,7 @@ from paho.mqtt.properties import Properties
 from paho.mqtt.packettypes import PacketTypes
 
 from .const import BMW_MQTT_HOST, BMW_MQTT_PORT
-from .helpers import mask
+from .helpers import is_location, mask, redact
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -248,10 +248,9 @@ class BMWStream:
             _LOGGER.debug(
                 "📨 MQTT msg #%d on '%s' (%d bytes)",
                 self._message_count,
-                msg.topic,
+                redact(msg.topic, self.gcid),
                 len(msg.payload),
             )
-            _LOGGER.debug("Payload: %s", payload_str[:500])
 
             try:
                 payload = json.loads(payload_str)
@@ -259,7 +258,7 @@ class BMWStream:
                 _LOGGER.error(
                     "JSON parse error: %s. Payload: %s",
                     err,
-                    payload_str[:200],
+                    redact(payload_str[:200], self.gcid),
                 )
                 return
 
@@ -273,10 +272,17 @@ class BMWStream:
             descriptors = self._extract_descriptors(payload)
 
             if descriptors:
-                _LOGGER.debug("✓ Got %d descriptors for %s", len(descriptors), vin)
-                # Values include position and VIN - debug level only
+                _LOGGER.debug(
+                    "✓ Got %d descriptors for %s", len(descriptors), mask(vin)
+                )
+                # Position and destination stay out of the log, even at debug
                 for desc, val in descriptors.items():
-                    val_str = str(val)[:100] if val else "(empty)"
+                    if is_location(desc):
+                        val_str = "(hidden)"
+                    elif val:
+                        val_str = redact(str(val)[:100], self.gcid)
+                    else:
+                        val_str = "(empty)"
                     _LOGGER.debug("  📍 %s = %s", desc, val_str)
                 self._on_message_callback(vin, descriptors)
             else:

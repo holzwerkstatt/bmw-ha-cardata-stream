@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.0.3
+
+* Auch mit Protokollstufe „debug“ erscheinen Fahrgestellnummer und BMW-Konto-ID nur noch mit den letzten vier Zeichen. Position und Navigationsziel stehen nicht mehr im Log, die rohe MQTT-Nachricht ebenfalls nicht. Wer ein Debug-Log in einem Issue veröffentlicht, gibt diese Daten damit nicht mehr preis.
+* Issue-Formulare mit Hinweis, keine persönlichen Daten zu melden.
+
 ## 2.0.2
 
 * Das Repository heißt jetzt `bmw-ha-cardata-stream`, passend zur Domain. Die Links in `manifest.json` (Dokumentation, Fehlermeldungen) zeigen auf den neuen Namen.
