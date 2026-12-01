@@ -1,5 +1,7 @@
 # BMW CarData für Home Assistant
 
+*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
+
 Inoffizielle Home-Assistant-Integration für **BMW CarData**. Sie liest die
 Fahrzeugdaten, die BMW über CarData bereitstellt (Ladestand, Reichweite,
 Türen, Reifendruck, Standort und mehr), und legt sie als Sensoren an.
@@ -10,8 +12,6 @@ Klimatisieren, Laden starten) bietet BMW CarData nicht an.
 *English: unofficial, read-only Home Assistant integration for BMW CarData
 (MQTT stream plus REST on request). Not affiliated with BMW. Use at your own
 risk, no warranty.*
-
-*[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
 
 Die englische, französische und spanische Fassung sind KI-generierte
 Übersetzungen dieser Dokumentation.
