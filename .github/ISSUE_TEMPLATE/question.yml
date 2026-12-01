@@ -1,0 +1,37 @@
+name: Frage / Question
+description: Frage zur Einrichtung oder Nutzung. / Question about setup or use.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **Keine persönlichen Daten melden. / Do not post personal data.**
+        > Issues sind öffentlich und werden von Suchmaschinen erfasst. Entferne vor dem Absenden aus Text, Logs und Screenshots: / Issues are public and indexed by search engines. Before submitting, remove from text, logs and screenshots:
+        > - Fahrgestellnummer (VIN) / vehicle identification number (VIN)
+        > - Kennzeichen / licence plate
+        > - GCID, Client-ID, Tokens / GCID, client ID, tokens
+        > - GPS-Positionen und Adressen / GPS positions and addresses
+        > - E-Mail-Adresse des BMW-Kontos / e-mail address of the BMW account
+        >
+        > Ersetze diese Werte im Log durch `XXX`, z. B. `WBA00000000000000` → `WBAXXX`. / Replace these values in the log with `XXX`, e.g. `WBA00000000000000` → `WBAXXX`.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vor dem Absenden / Before submitting
+      options:
+        - label: Ich habe die README gelesen. / I have read the README.
+          required: true
+        - label: Ich habe alle persönlichen Daten entfernt. / I have removed all personal data.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Integration / Integration version
+      placeholder: "2.0.2"
+  - type: textarea
+    id: question
+    attributes:
+      label: Frage / Question
+    validations:
+      required: true
