@@ -114,6 +114,16 @@ Automationen, die den Dienst `bmw_cardata.fetch_data` aufrufen, auf
 
 ### 1. CarData im BMW-Portal einrichten
 
+**Vorher prüfen:**
+
+* Du musst im BMW-Konto als **Hauptnutzer** des Fahrzeugs eingetragen sein.
+  Mitnutzer erhalten von BMW keine Daten; solche Fahrzeuge richtet die
+  Integration nicht ein.
+* BMW erlaubt **eine Stream-Verbindung je BMW-Konto**. Nutzt bereits ein
+  anderes Programm den CarData Stream (zum Beispiel evcc oder eine zweite
+  Home-Assistant-Instanz), werfen sich beide gegenseitig aus der Verbindung.
+  Beende das andere Programm, bevor du die Integration einrichtest.
+
 1. Im BMW-Portal anmelden (Deutschland:
    <https://www.bmw.de/de-de/mybmw/vehicle-overview>, für Mini
    <https://www.mini.de/de-de/mymini/vehicle-overview>; in anderen Ländern die
@@ -149,11 +159,30 @@ Mit HACS: dieses Repository als benutzerdefiniertes Repository vom Typ
 4. Erst wenn die BMW-Seite die Bestätigung anzeigt, in Home Assistant auf
    „Senden" klicken
 
+Klickst du zu früh auf „Senden", meldet Home Assistant
+„authorization_pending": auf der BMW-Seite bestätigen und erneut senden. Der
+angezeigte Code gilt zehn Minuten; danach die Einrichtung neu starten.
+
+Läuft die Anmeldung später ab, bietet Home Assistant unter Einstellungen →
+Geräte & Dienste eine **Neuanmeldung** an. Sie nutzt dieselbe Client-ID. Hast
+du im BMW-Portal einen neuen CarData-Client angelegt, die Integration
+entfernen und mit der neuen Client-ID neu hinzufügen.
+
 ### 5. Auf Daten warten
 
 BMW sendet nur, wenn sich am Fahrzeug etwas ändert. Die Sensoren erscheinen
 deshalb nach und nach, zum Beispiel nach dem Ver- und Entriegeln oder einer
 kurzen Fahrt.
+
+### Kopplung aufheben
+
+1. In Home Assistant: Einstellungen → Geräte & Dienste → BMW CarData →
+   **Löschen**.
+2. Im BMW-Portal unter **BMW CarData** den CarData-Client löschen, den du
+   für Home Assistant angelegt hast. So entziehst du den Zugang auch auf
+   BMW-Seite.
+3. Beim Verkauf des Fahrzeugs zusätzlich das Fahrzeug aus deinem BMW-Konto
+   entfernen.
 
 ## Entitäten
 

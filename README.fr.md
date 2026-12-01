@@ -117,6 +117,16 @@ repris. Modifiez les automatisations qui appellent
 
 ### 1. Configurer CarData dans le portail BMW
 
+**À vérifier d'abord :**
+
+* Vous devez être enregistré dans le compte BMW comme **utilisateur
+  principal** du véhicule. Les utilisateurs secondaires ne reçoivent aucune
+  donnée de BMW ; l'intégration ne configure pas ces véhicules.
+* BMW n'autorise **qu'une connexion au flux par compte BMW**. Si un autre
+  programme utilise déjà le flux CarData (par exemple evcc ou une seconde
+  instance Home Assistant), les deux se déconnectent mutuellement. Arrêtez
+  l'autre programme avant de configurer l'intégration.
+
 1. Se connecter au portail BMW de votre pays (Allemagne :
    <https://www.bmw.de/de-de/mybmw/vehicle-overview>, Mini :
    <https://www.mini.de/de-de/mymini/vehicle-overview>) et ouvrir
@@ -153,11 +163,30 @@ Home Assistant. `<config>` est le dossier qui contient
 4. Seulement lorsque la page BMW affiche la confirmation, cliquer sur
    « Valider » dans Home Assistant
 
+Si vous cliquez trop tôt sur « Valider », Home Assistant
+signale « authorization_pending » : confirmez sur la page BMW puis validez
+de nouveau. Le code affiché est valable dix minutes ; passé ce délai,
+recommencez la configuration.
+
+Si la connexion expire plus tard, Home Assistant propose une **nouvelle
+authentification** sous Paramètres → Appareils et services. Elle utilise le
+même identifiant client. Si vous avez créé un nouveau client CarData dans
+le portail BMW, supprimez l'intégration puis ajoutez-la de nouveau avec le
+nouvel identifiant client.
+
 ### 5. Attendre les données
 
 BMW n'envoie des données que lorsque quelque chose change sur le véhicule.
 Les capteurs apparaissent donc progressivement, par exemple après un
 verrouillage/déverrouillage ou un court trajet.
+
+### Dissocier
+
+1. Dans Home Assistant : Paramètres → Appareils et services → BMW CarData →
+   **Supprimer**.
+2. Dans le portail BMW, sous **BMW CarData**, supprimer le client CarData
+   créé pour Home Assistant. L'accès est ainsi retiré aussi du côté de BMW.
+3. En cas de vente du véhicule, le retirer également de votre compte BMW.
 
 ## Entités
 

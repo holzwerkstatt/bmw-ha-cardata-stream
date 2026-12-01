@@ -101,6 +101,16 @@ call `bmw_cardata.fetch_data` to `bmw_ha_cardata_stream.fetch_data`.
 
 ### 1. Set up CarData in the BMW portal
 
+**Check first:**
+
+* You must be registered in the BMW account as the **primary user** of the
+  vehicle. Secondary users get no data from BMW; the integration does not
+  set up such vehicles.
+* BMW allows **one stream connection per BMW account**. If another program
+  already uses the CarData stream (for example evcc or a second Home
+  Assistant instance), the two keep kicking each other out. Stop the other
+  program before setting up the integration.
+
 1. Log in to the BMW portal of your country (Germany:
    <https://www.bmw.de/de-de/mybmw/vehicle-overview>, Mini:
    <https://www.mini.de/de-de/mymini/vehicle-overview>) and open
@@ -134,10 +144,27 @@ Assistant. `<config>` is the folder that contains `configuration.yaml`.
 4. Only when the BMW page shows the confirmation, click "Submit" in Home
    Assistant
 
+If you click "Submit" too early, Home Assistant reports
+"authorization_pending": confirm on the BMW page and submit again. The code
+shown is valid for ten minutes; after that, restart the setup.
+
+If the login expires later, Home Assistant offers a **re-authentication**
+under Settings → Devices & services. It uses the same client ID. If you
+created a new CarData client in the BMW portal, remove the integration and
+add it again with the new client ID.
+
 ### 5. Wait for data
 
 BMW only sends when something changes at the vehicle. Sensors therefore
 appear gradually, for example after locking and unlocking or a short drive.
+
+### Unpairing
+
+1. In Home Assistant: Settings → Devices & services → BMW CarData →
+   **Delete**.
+2. In the BMW portal under **BMW CarData**, delete the CarData client you
+   created for Home Assistant. This also revokes access on BMW's side.
+3. When selling the vehicle, also remove it from your BMW account.
 
 ## Entities
 
