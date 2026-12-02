@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.0.5
+
+* Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.
+
+*No code changes. Releases are now created automatically once the checks (HACS, hassfest, tests) have passed after a merge.*
+
 ## 2.0.4
 
 * README: Links zu den Übersetzungen (English, Français, Español) stehen jetzt direkt unter dem Titel. Am Code hat sich nichts geändert.
