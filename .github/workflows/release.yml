@@ -1,0 +1,97 @@
+# Release after a merge to main, once "Validate" has passed.
+#
+# A release is created when the version in manifest.json has no tag yet.
+# The release notes are the matching "## <version>" section of CHANGELOG.md;
+# without that section the workflow fails instead of releasing.
+# Afterwards every closed issue that a PR of this release closed ("Fixes #N")
+# gets a "Fixed in <version>" comment.
+
+name: Release
+
+on:
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(python3 -c 'import glob, json; print(json.load(open(glob.glob("custom_components/*/manifest.json")[0]))["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version already exists, nothing to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 == "## " v { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section '## $VERSION'."
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Create release
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$SHA" --title "$VERSION" --notes-file notes.md
+
+      - name: Comment "Fixed in" on closed issues
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          previous=$(git tag --list 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -n 1)
+          range="$SHA"
+          [ -n "$previous" ] && range="$previous..$SHA"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          for commit in $(git rev-list "$range"); do
+            gh api "repos/$GITHUB_REPOSITORY/commits/$commit/pulls" --jq '.[] | select(.merged_at != null) | .number'
+          done | sort -un | while read -r pr; do
+            gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences[].number'
+          done | sort -un | while read -r issue; do
+            state=$(gh issue view "$issue" --json state --jq .state)
+            [ "$state" = "CLOSED" ] || continue
+            if gh issue view "$issue" --json comments --jq '.comments[].body' | grep -qF "<!-- fixed-in:$VERSION -->"; then
+              continue
+            fi
+            gh issue comment "$issue" --body "Behoben in [$VERSION]($url). / Fixed in [$VERSION]($url).
+
+          <!-- fixed-in:$VERSION -->"
+            echo "Commented on #$issue"
+          done
