@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.4.0
+
+Wartungsversion der 1.x-Reihe (Domain `bmw_cardata`) für bestehende Installationen, die nicht auf 2.x umsteigen wollen.
+
+* Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.
+
 ## 1.3.2
 
 * Fahrgestellnummer und BMW-Konto-ID erscheinen in Logs oberhalb der Stufe „debug" nur noch mit den letzten vier Zeichen.
