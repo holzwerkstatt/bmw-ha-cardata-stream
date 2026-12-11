@@ -168,6 +168,24 @@ async def test_unload_stops_everything(hass, entry, login, stream):
     assert not hass.services.has_service(DOMAIN, "fetch_data")
 
 
+async def test_stopping_home_assistant_stops_the_stream(hass, entry, login, stream):
+    """Home Assistant does not unload entries on stop; the stream must stop anyway.
+
+    Otherwise paho keeps handing messages to a closed event loop.
+    """
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    coordinator = await _setup(hass, entry)
+    fake = stream.instances[-1]
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    assert not fake.connected
+    assert coordinator.stream is None
+    assert coordinator._watchdog_unsub is None
+    assert coordinator._token_refresh_unsub is None
+
+
 async def test_device_is_named_after_bmw_model_name(hass, entry, login, stream):
     await _setup(hass, entry)
     await _send(hass, stream, {SOC: 80})
