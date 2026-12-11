@@ -39,6 +39,10 @@ CONTAINER_PURPOSE: Final = "Home Assistant bmw_cardata integration"
 # BMW MQTT Stream
 BMW_MQTT_HOST: Final = "customer.streaming-cardata.bmwgroup.com"
 BMW_MQTT_PORT: Final = 9000
+# Sekunden ohne Verkehr, nach denen paho ein PINGREQ sendet. Mit 60 trennte der Server
+# die Verbindung jedes Mal genau 60 s nach dem Verbinden („Unspecified error“).
+# 240 ist ein Test: wandert die Trennung mit, liegt es am Ping.
+BMW_MQTT_KEEPALIVE: Final = 240
 
 # OAuth Scopes
 BMW_OAUTH_SCOPES: Final = "authenticate_user openid cardata:streaming:read cardata:api:read"
