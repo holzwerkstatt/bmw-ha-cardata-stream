@@ -111,11 +111,11 @@ async def test_watchdog_brings_stream_back(hass, entry, login, stream):
     fake.connected = False                      # paho gave up
 
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=5, seconds=1))
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.reconnects == 0                 # first miss: leave it to paho
 
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=10, seconds=2))
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.reconnects == 1
     assert fake.connected
 
@@ -130,7 +130,7 @@ async def test_watchdog_starts_stream_that_failed_at_setup(hass, entry, login, s
     stream.connect_result = True
     for minutes in (5, 10):
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes, seconds=minutes))
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
     assert fake.connected
 
 
