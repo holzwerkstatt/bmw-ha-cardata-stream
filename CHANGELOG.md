@@ -1,5 +1,11 @@
 # Änderungen
 
+## Unveröffentlicht
+
+* Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.
+
+*The stream is disconnected when Home Assistant stops. Before, the MQTT connection kept running until Home Assistant had exited.*
+
 ## 2.0.5
 
 * Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.
