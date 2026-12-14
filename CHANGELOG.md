@@ -5,6 +5,8 @@
 Wartungsversion der 1.x-Reihe (Domain `bmw_cardata`) für bestehende Installationen, die nicht auf 2.x umsteigen wollen.
 
 * Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.
+* Der Stream bleibt verbunden. Der BMW-Server trennt nach 60 s ohne Verkehr vom Client; bisher schickte die Integration erst nach 60 s ein Lebenszeichen und wurde etwa alle 90 s getrennt. Jetzt alle 30 s.
+* Das Log nennt bei Verbindung und Trennung, wie lange die Verbindung hielt, ob der Server sie beendet hat, und die vom Server gemeldeten MQTT-Eigenschaften (ohne Kontodaten).
 
 ## 1.3.2
 
