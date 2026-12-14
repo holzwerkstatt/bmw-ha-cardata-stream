@@ -36,6 +36,11 @@ BMW_CONTAINERS_URL: Final = f"{BMW_API_BASE}/customers/containers"
 CONTAINER_NAME: Final = "Home Assistant"
 CONTAINER_PURPOSE: Final = "Home Assistant bmw_ha_cardata_stream integration"
 
+# MyBMW vehicle overview (Germany), where the CarData client is created under
+# "BMW CarData". The host bmw-cardata.bmwgroup.com is no page for people: browsers
+# download a file from it. Other countries have their own MyBMW site.
+BMW_PORTAL_URL: Final = "https://www.bmw.de/de-de/mybmw/vehicle-overview"
+
 # BMW MQTT Stream
 BMW_MQTT_HOST: Final = "customer.streaming-cardata.bmwgroup.com"
 BMW_MQTT_PORT: Final = 9000

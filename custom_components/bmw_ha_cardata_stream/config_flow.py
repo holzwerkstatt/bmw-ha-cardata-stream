@@ -14,6 +14,7 @@ from .api import BMWApi
 from .auth import BMWAuth, BMWAuthError, BMWAuthPending
 from .helpers import mask
 from .const import (
+    BMW_PORTAL_URL,
     CONF_CLIENT_ID,
     CONF_GCID,
     CONF_REFRESH_TOKEN,
@@ -72,7 +73,7 @@ class BMWCarDataConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
             description_placeholders={
-                "portal_url": "https://bmw-cardata.bmwgroup.com",
+                "portal_url": BMW_PORTAL_URL,
             },
         )
 

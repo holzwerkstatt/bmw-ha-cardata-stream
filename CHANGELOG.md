@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.0.8
+
+* Der Link im Einrichtungsdialog führt zur MyBMW-Fahrzeugübersicht (Deutschland), wo der CarData-Client angelegt wird. Vorher zeigte er auf bmw-cardata.bmwgroup.com; Browser luden dort eine Datei herunter statt eine Seite zu öffnen.
+
+*The link in the setup dialog leads to the MyBMW vehicle overview (Germany), where the CarData client is created. Before, it pointed to bmw-cardata.bmwgroup.com, where browsers downloaded a file instead of opening a page.*
+
 ## 2.0.7
 
 * Die Integration heißt in HACS und Home Assistant „BMW CarData Stream“. Unter „BMW CarData“ steht im HACS-Katalog bereits eine andere Integration. Domain, Entitäts-IDs und bestehende Einträge bleiben unverändert.
