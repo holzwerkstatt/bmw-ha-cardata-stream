@@ -97,21 +97,25 @@ erscheinen so ohne Update.
 Mit der Installation bestätigst du, den Abschnitt „Nutzung auf eigene Gefahr"
 gelesen zu haben.
 
-### Umstieg von 1.x (Domain `bmw_cardata`)
+### Umstieg von einer anderen BMW-Integration
 
-Ab 2.0.0 heißt die Integration intern `bmw_ha_cardata_stream`. Home
-Assistant behandelt sie deshalb als neue Integration:
+BMW erlaubt nur eine Stream-Verbindung je BMW-Konto. Nutzt eine andere
+Integration den CarData Stream (zum Beispiel BMW Cardata, BavarianData oder
+eine andere BMW-CarData-Integration), werfen sich beide gegenseitig aus der
+Verbindung. Deshalb zuerst die alte Integration entfernen:
 
-1. Einstellungen → Geräte & Dienste → BMW CarData → **Löschen**.
-2. Den alten Ordner `<config>/custom_components/bmw_cardata` löschen
-   (mit HACS: die alte Version dort entfernen).
-3. Die neue Version installieren und Home Assistant neu starten.
-4. Die Integration wie unten beschrieben neu hinzufügen.
+1. Einstellungen → Geräte & Dienste → alte Integration → **Löschen**.
+   War sie mit HACS installiert, sie dort ebenfalls entfernen.
+2. Diese Integration installieren und wie unten beschrieben einrichten.
+   Lehnt BMW die Anmeldung mit der bisherigen Client-ID ab, im BMW-Portal
+   einen neuen CarData-Client anlegen.
+3. Die Entitäten dieser Integration haben eigene IDs. Automationen, Skripte
+   und Dashboards auf die neuen Entitäten umstellen. Der Verlauf der alten
+   Entitäten wird nicht übernommen.
 
-Die Entitäts-IDs bleiben gleich, wenn die alten Entitäten vorher gelöscht
-wurden. Der Verlauf der alten Entitäten wird nicht übernommen.
-Automationen, die den Dienst `bmw_cardata.fetch_data` aufrufen, auf
-`bmw_ha_cardata_stream.fetch_data` umstellen.
+Die frühere Integration „BMW Connected Drive“ ist aus Home Assistant
+entfernt und nutzt den Stream nicht. Ihren Eintrag kannst du einfach
+löschen.
 
 ### 1. CarData im BMW-Portal einrichten
 

@@ -14,6 +14,10 @@
 
 *On connect and disconnect the log shows how long the connection lasted, whether the server closed it, and the MQTT properties the server reported (no account data).*
 
+* Die README beschreibt den Umstieg von einer anderen BMW-Integration statt des Umstiegs von 1.x.
+
+*The README describes switching from another BMW integration instead of upgrading from 1.x.*
+
 ## 2.0.5
 
 * Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.
