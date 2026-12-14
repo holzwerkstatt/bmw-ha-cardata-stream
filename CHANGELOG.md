@@ -22,6 +22,10 @@
 
 *The README describes switching from another BMW integration instead of upgrading from 1.x.*
 
+* Die Installation beginnt mit der Suche in HACS; benutzerdefiniertes Repository und manuelles Kopieren bleiben als Ausweg.
+
+*Installation starts with searching in HACS; the custom repository and copying by hand remain as fallbacks.*
+
 ## 2.0.5
 
 * Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.

@@ -145,14 +145,17 @@ löschen.
 Die Beschriftungen im Portal ändern sich gelegentlich und hängen von der
 Sprache ab.
 
-### 2. Integration kopieren
+### 2. Integration installieren
 
-Den Ordner `custom_components/bmw_ha_cardata_stream` aus diesem Repository nach
-`<config>/custom_components/bmw_ha_cardata_stream` deiner Home-Assistant-Installation
-kopieren. `<config>` ist der Ordner, in dem `configuration.yaml` liegt.
+In HACS nach „BMW CarData" suchen und herunterladen. Es gibt eine
+gleichnamige Integration eines anderen Entwicklers: auf das Repository
+`holzwerkstatt/bmw-ha-cardata-stream` achten.
 
-Mit HACS: dieses Repository als benutzerdefiniertes Repository vom Typ
-„Integration" hinzufügen und installieren.
+Findet HACS die Integration nicht: dieses Repository als benutzerdefiniertes
+Repository vom Typ „Integration" hinzufügen und dann herunterladen. Ohne
+HACS: den Ordner `custom_components/bmw_ha_cardata_stream` aus diesem
+Repository nach `<config>/custom_components/bmw_ha_cardata_stream` kopieren.
+`<config>` ist der Ordner, in dem `configuration.yaml` liegt.
 
 ### 3. Home Assistant neu starten
 

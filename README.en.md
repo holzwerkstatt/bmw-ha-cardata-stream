@@ -132,12 +132,15 @@ The labels in the portal change occasionally and depend on the language.
 
 ### 2. Install the integration
 
-With HACS: add this repository as a custom repository of type
-"Integration" and install it.
+In HACS, search for "BMW CarData" and download it. Another developer's
+integration has the same name: pick the repository
+`holzwerkstatt/bmw-ha-cardata-stream`.
 
-Manually: copy the folder `custom_components/bmw_ha_cardata_stream` from this
-repository to `<config>/custom_components/bmw_ha_cardata_stream` of your Home
-Assistant. `<config>` is the folder that contains `configuration.yaml`.
+If HACS does not find it: add this repository as a custom repository of
+type "Integration" and download it from there. Without HACS: copy the folder
+`custom_components/bmw_ha_cardata_stream` from this repository to
+`<config>/custom_components/bmw_ha_cardata_stream`. `<config>` is the folder
+that contains `configuration.yaml`.
 
 ### 3. Restart Home Assistant
 

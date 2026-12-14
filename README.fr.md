@@ -149,13 +149,15 @@ langue.
 
 ### 2. Installer l'intégration
 
-Avec HACS : ajouter ce dépôt comme dépôt personnalisé de type
-« Intégration » et l'installer.
+Dans HACS, rechercher « BMW CarData » et le télécharger. Une intégration
+d'un autre développeur porte le même nom : choisir le dépôt
+`holzwerkstatt/bmw-ha-cardata-stream`.
 
-Manuellement : copier le dossier `custom_components/bmw_ha_cardata_stream`
-de ce dépôt vers `<config>/custom_components/bmw_ha_cardata_stream` de votre
-Home Assistant. `<config>` est le dossier qui contient
-`configuration.yaml`.
+Si HACS ne le trouve pas : ajouter ce dépôt comme dépôt personnalisé de type
+« Intégration », puis le télécharger. Sans HACS : copier le dossier
+`custom_components/bmw_ha_cardata_stream` de ce dépôt vers
+`<config>/custom_components/bmw_ha_cardata_stream`. `<config>` est le
+dossier qui contient `configuration.yaml`.
 
 ### 3. Redémarrer Home Assistant
 
