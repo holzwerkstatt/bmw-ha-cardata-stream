@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.0.8
 
 * Der Link im Einrichtungsdialog führt zur MyBMW-Fahrzeugübersicht (Deutschland), wo der CarData-Client angelegt wird. Vorher zeigte er auf bmw-cardata.bmwgroup.com; Browser luden dort eine Datei herunter statt eine Seite zu öffnen.
 
