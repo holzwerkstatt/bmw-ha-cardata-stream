@@ -617,3 +617,22 @@ def test_display_name_is_unique_and_consistent():
     manifest = json.loads(
         (root / "custom_components" / DOMAIN / "manifest.json").read_text())["name"]
     assert hacs == manifest == "BMW CarData Stream"
+
+
+def test_setup_dialog_links_to_the_mybmw_portal():
+    """The dialog link must open a page; bmw-cardata.bmwgroup.com made browsers
+    download a file instead."""
+    import json
+    from pathlib import Path
+
+    from custom_components.bmw_ha_cardata_stream import config_flow
+    from custom_components.bmw_ha_cardata_stream.const import BMW_PORTAL_URL
+
+    assert BMW_PORTAL_URL.startswith("https://www.bmw.de/")
+    source = Path(config_flow.__file__).read_text()
+    assert "bmw-cardata.bmwgroup.com" not in source
+    assert '"portal_url": BMW_PORTAL_URL' in source
+    base = Path(config_flow.__file__).parent
+    for name in ("strings.json", "translations/de.json", "translations/en.json"):
+        text = json.loads((base / name).read_text())["config"]["step"]["user"]["description"]
+        assert "{portal_url}" in text and "BMW CarData" in text

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "BMW CarData Stream Setup",
-        "description": "Enter your BMW CarData Client ID. Create one at:\n{portal_url}\n\n**Prerequisites:**\n1. Generated a Client ID in the BMW Portal\n2. Activated 'CarData API' permission\n3. Activated 'CarData Stream' permission\n4. Configured stream descriptors\n\n⚠️ The Client ID must be a UUID (36 characters with dashes).",
+        "description": "Enter your BMW CarData Client ID. Create it in the MyBMW portal for your vehicle, section **BMW CarData** (Germany: {portal_url}; elsewhere your country's MyBMW site, for MINI the MyMINI site).\n\n**Prerequisites:**\n1. Generated a Client ID in the BMW Portal\n2. Activated 'CarData API' permission\n3. Activated 'CarData Stream' permission\n4. Configured stream descriptors\n\n⚠️ The Client ID must be a UUID (36 characters with dashes).",
         "data": {
           "client_id": "Client ID (UUID)"
         }
