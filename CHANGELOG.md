@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.0.7
 
 * Die Integration heißt in HACS und Home Assistant „BMW CarData Stream“. Unter „BMW CarData“ steht im HACS-Katalog bereits eine andere Integration. Domain, Entitäts-IDs und bestehende Einträge bleiben unverändert.
 * Neue Einträge ohne erkanntes Fahrzeug zeigen im Titel nur noch die letzten vier Zeichen der Konto-ID statt der ersten acht.
