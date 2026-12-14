@@ -1,4 +1,4 @@
-# BMW CarData für Home Assistant
+# BMW CarData Stream für Home Assistant
 
 *[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
 
@@ -147,9 +147,7 @@ Sprache ab.
 
 ### 2. Integration installieren
 
-In HACS nach „BMW CarData" suchen und herunterladen. Es gibt eine
-gleichnamige Integration eines anderen Entwicklers: auf das Repository
-`holzwerkstatt/bmw-ha-cardata-stream` achten.
+In HACS nach „BMW CarData Stream" suchen (`holzwerkstatt/bmw-ha-cardata-stream`) und herunterladen.
 
 Findet HACS die Integration nicht: dieses Repository als benutzerdefiniertes
 Repository vom Typ „Integration" hinzufügen und dann herunterladen. Ohne
@@ -161,7 +159,7 @@ Repository nach `<config>/custom_components/bmw_ha_cardata_stream` kopieren.
 
 ### 4. Integration hinzufügen
 
-1. Einstellungen → Geräte & Dienste → Integration hinzufügen → „BMW CarData"
+1. Einstellungen → Geräte & Dienste → Integration hinzufügen → „BMW CarData Stream"
 2. Client-ID eingeben
 3. Den angezeigten Link öffnen, mit dem BMW-Konto anmelden und bestätigen
 4. Erst wenn die BMW-Seite die Bestätigung anzeigt, in Home Assistant auf
@@ -184,7 +182,7 @@ kurzen Fahrt.
 
 ### Kopplung aufheben
 
-1. In Home Assistant: Einstellungen → Geräte & Dienste → BMW CarData →
+1. In Home Assistant: Einstellungen → Geräte & Dienste → BMW CarData Stream →
    **Löschen**.
 2. Im BMW-Portal unter **BMW CarData** den CarData-Client löschen, den du
    für Home Assistant angelegt hast. So entziehst du den Zugang auch auf

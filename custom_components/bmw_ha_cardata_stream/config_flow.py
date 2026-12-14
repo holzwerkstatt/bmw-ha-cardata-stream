@@ -12,6 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import BMWApi
 from .auth import BMWAuth, BMWAuthError, BMWAuthPending
+from .helpers import mask
 from .const import (
     CONF_CLIENT_ID,
     CONF_GCID,
@@ -128,11 +129,11 @@ class BMWCarDataConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(self._auth.gcid)
                 self._abort_if_unique_id_configured()
 
-                title = "BMW CarData"
+                title = "BMW CarData Stream"
                 if vins:
-                    title = f"BMW CarData ({len(vins)} vehicle{'s' if len(vins) > 1 else ''})"
+                    title = f"BMW CarData Stream ({len(vins)} vehicle{'s' if len(vins) > 1 else ''})"
                 elif self._auth.gcid:
-                    title = f"BMW CarData ({self._auth.gcid[:8]})"
+                    title = f"BMW CarData Stream ({mask(self._auth.gcid)})"
 
                 return self.async_create_entry(
                     title=title,

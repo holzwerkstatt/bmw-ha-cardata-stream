@@ -319,7 +319,7 @@ class BMWAuth:
                         if error == "invalid_grant" or "expired" in error_desc.lower():
                             raise BMWAuthError(
                                 "Refresh token expired or invalid. "
-                                "Please re-authenticate via Settings → Devices → BMW CarData → Reconfigure"
+                                "Please re-authenticate via Settings → Devices → BMW CarData Stream → Reconfigure"
                             )
 
                         raise BMWAuthError(
