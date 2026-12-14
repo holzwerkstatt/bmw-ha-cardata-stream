@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 2.0.6
 
 * Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.
 
