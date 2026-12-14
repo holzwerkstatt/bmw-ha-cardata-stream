@@ -1,5 +1,14 @@
 # Änderungen
 
+## Unveröffentlicht
+
+* Die Integration heißt in HACS und Home Assistant „BMW CarData Stream“. Unter „BMW CarData“ steht im HACS-Katalog bereits eine andere Integration. Domain, Entitäts-IDs und bestehende Einträge bleiben unverändert.
+* Neue Einträge ohne erkanntes Fahrzeug zeigen im Titel nur noch die letzten vier Zeichen der Konto-ID statt der ersten acht.
+
+*The integration is called "BMW CarData Stream" in HACS and Home Assistant. Another integration in the HACS catalogue already uses "BMW CarData". Domain, entity IDs and existing entries stay the same.*
+
+*New entries without a detected vehicle show only the last four characters of the account ID in their title instead of the first eight.*
+
 ## 2.0.6
 
 * Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.

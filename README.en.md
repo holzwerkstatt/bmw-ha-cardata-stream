@@ -1,4 +1,4 @@
-# BMW CarData for Home Assistant
+# BMW CarData Stream for Home Assistant
 
 *[Deutsch](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md)*
 
@@ -132,9 +132,7 @@ The labels in the portal change occasionally and depend on the language.
 
 ### 2. Install the integration
 
-In HACS, search for "BMW CarData" and download it. Another developer's
-integration has the same name: pick the repository
-`holzwerkstatt/bmw-ha-cardata-stream`.
+In HACS, search for "BMW CarData Stream" (`holzwerkstatt/bmw-ha-cardata-stream`) and download it.
 
 If HACS does not find it: add this repository as a custom repository of
 type "Integration" and download it from there. Without HACS: copy the folder
@@ -146,7 +144,7 @@ that contains `configuration.yaml`.
 
 ### 4. Add the integration
 
-1. Settings → Devices & services → Add integration → "BMW CarData"
+1. Settings → Devices & services → Add integration → "BMW CarData Stream"
 2. Enter the client ID
 3. Open the link shown, log in with your BMW account and confirm
 4. Only when the BMW page shows the confirmation, click "Submit" in Home
@@ -168,7 +166,7 @@ appear gradually, for example after locking and unlocking or a short drive.
 
 ### Unpairing
 
-1. In Home Assistant: Settings → Devices & services → BMW CarData →
+1. In Home Assistant: Settings → Devices & services → BMW CarData Stream →
    **Delete**.
 2. In the BMW portal under **BMW CarData**, delete the CarData client you
    created for Home Assistant. This also revokes access on BMW's side.

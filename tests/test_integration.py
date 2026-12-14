@@ -604,3 +604,16 @@ async def test_renamed_sensor_keeps_its_entity_id(hass, entry, login, stream):
     state = _state(hass, "binary_sensor", DOOR)
     assert state.entity_id == old.entity_id == "binary_sensor.bmw_i4_edrive40_door_front_left"
     assert state.attributes["friendly_name"].endswith("Door Driver Front")
+
+
+def test_display_name_is_unique_and_consistent():
+    """HACS and Home Assistant show the same name, not the plain "BMW CarData"
+    that another integration in the HACS catalogue already uses."""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).parent.parent
+    hacs = json.loads((root / "hacs.json").read_text())["name"]
+    manifest = json.loads(
+        (root / "custom_components" / DOMAIN / "manifest.json").read_text())["name"]
+    assert hacs == manifest == "BMW CarData Stream"

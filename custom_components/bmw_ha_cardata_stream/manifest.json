@@ -1,6 +1,6 @@
 {
   "domain": "bmw_ha_cardata_stream",
-  "name": "BMW CarData",
+  "name": "BMW CarData Stream",
   "codeowners": [
     "@holzwerkstatt"
   ],

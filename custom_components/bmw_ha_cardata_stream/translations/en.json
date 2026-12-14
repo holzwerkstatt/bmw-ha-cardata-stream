@@ -2,14 +2,14 @@
   "config": {
     "step": {
       "user": {
-        "title": "BMW CarData Setup",
+        "title": "BMW CarData Stream Setup",
         "description": "Enter your BMW CarData Client ID. Create one at:\n{portal_url}\n\n**Prerequisites:**\n1. Generated a Client ID in the BMW Portal\n2. Activated 'CarData API' permission\n3. Activated 'CarData Stream' permission\n4. Configured stream descriptors\n\n⚠️ The Client ID must be a UUID (36 characters with dashes).",
         "data": {
           "client_id": "Client ID (UUID)"
         }
       },
       "reauth_confirm": {
-        "title": "Re-authenticate BMW CarData",
+        "title": "Re-authenticate BMW CarData Stream",
         "description": "Authentication has expired. Click 'Submit' to start re-authentication."
       },
       "authorize": {
@@ -29,7 +29,7 @@
     "abort": {
       "already_configured": "This BMW account is already configured.",
       "no_auth": "Authentication context lost. Please restart.",
-      "reauth_successful": "BMW CarData re-authenticated successfully."
+      "reauth_successful": "BMW CarData Stream re-authenticated successfully."
     }
   }
 }
