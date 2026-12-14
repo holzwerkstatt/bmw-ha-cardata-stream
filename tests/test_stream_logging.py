@@ -1,6 +1,7 @@
 """Stream connect/disconnect logging and keepalive (no network)."""
 from __future__ import annotations
 
+import itertools
 import logging
 from unittest.mock import patch
 
@@ -41,7 +42,7 @@ def test_connect_uses_configured_keepalive():
     s = _stream()
     with patch.object(stream_mod.mqtt, "Client", _Client), \
          patch.object(stream_mod.time, "sleep"), \
-         patch.object(stream_mod.time, "time", side_effect=[0, 100]):
+         patch.object(stream_mod.time, "time", side_effect=itertools.count(0, 100)):
         s.connect()
     assert s._client.connect_kwargs["keepalive"] == BMW_MQTT_KEEPALIVE
 
@@ -82,3 +83,29 @@ def test_connect_log_shows_server_properties_without_gcid(caplog):
     assert f"keepalive={BMW_MQTT_KEEPALIVE}s" in msg
     assert "ServerKeepAlive=30" in msg
     assert GCID not in msg
+
+
+def test_disconnect_after_failed_reconnect_has_no_duration(caplog):
+    s = _stream()
+    client = _Client()
+    with patch.object(stream_mod.time, "monotonic", return_value=1000.0):
+        s._on_connect(client, None, None, ReasonCode(PacketTypes.CONNACK, "Success"), None)
+    caplog.set_level(logging.WARNING)
+    flags = DisconnectFlags(is_disconnect_packet_from_server=False)
+    rc = ReasonCode(PacketTypes.DISCONNECT, "Unspecified error")
+    with patch.object(stream_mod.time, "monotonic", return_value=1060.0):
+        s._on_disconnect(client, None, flags, rc, None)
+    # paho reconnects, the attempt never gets a CONNACK and drops again
+    with patch.object(stream_mod.time, "monotonic", return_value=1200.0):
+        s._on_disconnect(client, None, flags, rc, None)
+    assert "after=?" in caplog.records[-1].getMessage()
+
+
+def test_server_text_properties_are_redacted():
+    vin = "WBA00000000000001"
+    props = Properties(PacketTypes.DISCONNECT)
+    props.ReasonString = f"client {GCID} not allowed for {vin}"
+    text = describe_properties(props, GCID)
+    assert GCID not in text
+    assert vin not in text
+    assert "ReasonString=client" in text

@@ -25,7 +25,8 @@ from .helpers import is_location, mask, redact
 
 _LOGGER = logging.getLogger(__name__)
 
-# CONNACK/DISCONNECT properties worth logging; nothing that identifies the account
+# CONNACK/DISCONNECT properties worth logging. ReasonString and ServerReference are
+# free text from the server and go through redact() like every other value.
 _LOGGED_PROPERTIES = (
     "ServerKeepAlive",
     "SessionExpiryInterval",
@@ -38,12 +39,15 @@ _LOGGED_PROPERTIES = (
 )
 
 
-def describe_properties(properties: Any) -> str:
-    """Return the logged MQTT v5 properties as 'Name=value, ...' ('-' if none)."""
+def describe_properties(properties: Any, *identifiers: Any) -> str:
+    """Return the logged MQTT v5 properties as 'Name=value, ...' ('-' if none).
+
+    The identifiers (GCID) and anything shaped like a VIN are masked.
+    """
     if properties is None:
         return "-"
     parts = [
-        f"{name}={getattr(properties, name)}"
+        f"{name}={redact(getattr(properties, name), *identifiers)}"
         for name in _LOGGED_PROPERTIES
         if hasattr(properties, name)
     ]
@@ -178,7 +182,7 @@ class BMWStream:
                 "✓ Connected to BMW MQTT (gcid=%s, keepalive=%ss, server: %s)",
                 mask(self.gcid),
                 BMW_MQTT_KEEPALIVE,
-                describe_properties(properties),
+                describe_properties(properties, self.gcid),
             )
 
             # Subscribe per vehicle (BMW delivers with QoS 0 in any case)
@@ -232,6 +236,9 @@ class BMWStream:
         """Handle MQTT v5 disconnection."""
         self._connected = False
         rc_int = self._reason_code_to_int(reason_code)
+        # How long this connection held; None if it never got a CONNACK.
+        held = time.monotonic() - self._connected_at if self._connected_at else None
+        self._connected_at = 0.0
 
         if self._intentional_disconnect:
             _LOGGER.debug("MQTT disconnected (intentional)")
@@ -260,7 +267,6 @@ class BMWStream:
             return
 
         from_server = getattr(disconnect_flags, "is_disconnect_packet_from_server", None)
-        held = time.monotonic() - self._connected_at if self._connected_at else None
         _LOGGER.warning(
             "MQTT disconnected (rc=%s, count=%d, from_server=%s, after=%s, server: %s)"
             " - paho will auto-reconnect",
@@ -268,7 +274,7 @@ class BMWStream:
             self._disconnect_count,
             from_server,
             f"{held:.1f}s" if held is not None else "?",
-            describe_properties(properties),
+            describe_properties(properties, self.gcid),
         )
 
     def _on_message(

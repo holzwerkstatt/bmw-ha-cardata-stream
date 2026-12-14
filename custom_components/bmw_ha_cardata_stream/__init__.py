@@ -1,11 +1,12 @@
 """The BMW CarData integration."""
 from __future__ import annotations
 
+from collections.abc import Callable
 import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import Event, HomeAssistant, ServiceCall
+from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .auth import BMWAuthError, BMWAuthTransientError
@@ -51,12 +52,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Home Assistant does not unload entries when it stops. Without this, paho's
     # thread keeps running and hands stream messages to an event loop that is
     # already closed (call_soon_threadsafe in the coordinator).
+    # Once the listener has fired, its unsub must not be called again (Home
+    # Assistant logs "Unable to remove unknown job listener"), so it is cleared.
+    remove_stop_listener: Callable[[], None] | None = None
+
     async def _stop(_event: Event) -> None:
+        nonlocal remove_stop_listener
+        remove_stop_listener = None
         await coordinator.async_shutdown()
 
-    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop))
+    @callback
+    def _remove_stop_listener() -> None:
+        if remove_stop_listener is not None:
+            remove_stop_listener()
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    remove_stop_listener = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
+    entry.async_on_unload(_remove_stop_listener)
+
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except Exception:
+        # Home Assistant does not unload a failed entry: stop the stream here,
+        # or paho keeps running without an owner.
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        await coordinator.async_shutdown()
+        raise
 
     # No update listener: the entry data changes with every token refresh,
     # and reloading on that would restart the integration every 50 minutes.

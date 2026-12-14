@@ -6,13 +6,17 @@
 
 *The stream is disconnected when Home Assistant stops. Before, the MQTT connection kept running until Home Assistant had exited.*
 
+* Scheitert das Einrichten der Entitäten, wird der Stream wieder getrennt, statt ohne Besitzer weiterzulaufen.
+
+*If setting up the entities fails, the stream is disconnected instead of running on without an owner.*
+
 * Der Stream bleibt verbunden. Der BMW-Server trennt nach 60 s ohne Verkehr vom Client; bisher schickte die Integration erst nach 60 s ein Lebenszeichen und wurde etwa alle 90 s getrennt. Jetzt alle 30 s.
 
 *The stream stays connected. The BMW server drops the connection after 60 s without traffic from the client; the integration only sent a keepalive after 60 s and was dropped about every 90 s. Now every 30 s.*
 
-* Das Log nennt bei Verbindung und Trennung, wie lange die Verbindung hielt, ob der Server sie beendet hat, und die vom Server gemeldeten MQTT-Eigenschaften (ohne Kontodaten).
+* Das Log nennt bei Verbindung und Trennung, wie lange die Verbindung hielt, ob der Server sie beendet hat, und die vom Server gemeldeten MQTT-Eigenschaften. Konto-ID und Fahrgestellnummer erscheinen darin nur gekürzt.
 
-*On connect and disconnect the log shows how long the connection lasted, whether the server closed it, and the MQTT properties the server reported (no account data).*
+*On connect and disconnect the log shows how long the connection lasted, whether the server closed it, and the MQTT properties the server reported. Account ID and VIN appear only shortened.*
 
 * Die README beschreibt den Umstieg von einer anderen BMW-Integration statt des Umstiegs von 1.x.
 
