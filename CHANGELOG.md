@@ -6,6 +6,14 @@
 
 *The stream is disconnected when Home Assistant stops. Before, the MQTT connection kept running until Home Assistant had exited.*
 
+* Der Stream bleibt verbunden. Der BMW-Server trennt nach 60 s ohne Verkehr vom Client; bisher schickte die Integration erst nach 60 s ein Lebenszeichen und wurde etwa alle 90 s getrennt. Jetzt alle 30 s.
+
+*The stream stays connected. The BMW server drops the connection after 60 s without traffic from the client; the integration only sent a keepalive after 60 s and was dropped about every 90 s. Now every 30 s.*
+
+* Das Log nennt bei Verbindung und Trennung, wie lange die Verbindung hielt, ob der Server sie beendet hat, und die vom Server gemeldeten MQTT-Eigenschaften (ohne Kontodaten).
+
+*On connect and disconnect the log shows how long the connection lasted, whether the server closed it, and the MQTT properties the server reported (no account data).*
+
 ## 2.0.5
 
 * Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.
