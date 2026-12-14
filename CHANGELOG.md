@@ -1,5 +1,31 @@
 # Änderungen
 
+## 2.0.6
+
+* Beim Beenden von Home Assistant wird der Stream getrennt. Vorher lief die MQTT-Verbindung weiter, bis Home Assistant beendet war.
+
+*The stream is disconnected when Home Assistant stops. Before, the MQTT connection kept running until Home Assistant had exited.*
+
+* Scheitert das Einrichten der Entitäten, wird der Stream wieder getrennt, statt ohne Besitzer weiterzulaufen.
+
+*If setting up the entities fails, the stream is disconnected instead of running on without an owner.*
+
+* Der Stream bleibt verbunden. Der BMW-Server trennt nach 60 s ohne Verkehr vom Client; bisher schickte die Integration erst nach 60 s ein Lebenszeichen und wurde etwa alle 90 s getrennt. Jetzt alle 30 s.
+
+*The stream stays connected. The BMW server drops the connection after 60 s without traffic from the client; the integration only sent a keepalive after 60 s and was dropped about every 90 s. Now every 30 s.*
+
+* Das Log nennt bei Verbindung und Trennung, wie lange die Verbindung hielt, ob der Server sie beendet hat, und die vom Server gemeldeten MQTT-Eigenschaften. Konto-ID und Fahrgestellnummer erscheinen darin nur gekürzt.
+
+*On connect and disconnect the log shows how long the connection lasted, whether the server closed it, and the MQTT properties the server reported. Account ID and VIN appear only shortened.*
+
+* Die README beschreibt den Umstieg von einer anderen BMW-Integration statt des Umstiegs von 1.x.
+
+*The README describes switching from another BMW integration instead of upgrading from 1.x.*
+
+* Die Installation beginnt mit der Suche in HACS; benutzerdefiniertes Repository und manuelles Kopieren bleiben als Ausweg.
+
+*Installation starts with searching in HACS; the custom repository and copying by hand remain as fallbacks.*
+
 ## 2.0.5
 
 * Am Code hat sich nichts geändert. Releases entstehen jetzt automatisch, sobald die automatischen Prüfungen (HACS, hassfest, Tests) nach einem Merge bestanden sind.

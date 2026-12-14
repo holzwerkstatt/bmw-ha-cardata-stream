@@ -92,22 +92,24 @@ aparecen sin actualizar la integración.
 Al instalar confirmas haber leído el apartado «Uso bajo tu propia
 responsabilidad».
 
-### Migración desde 1.x (dominio `bmw_cardata`)
+### Cambiar desde otra integración de BMW
 
-A partir de la versión 2.0.0, el dominio de la integración es
-`bmw_ha_cardata_stream`. Home Assistant la trata, por tanto, como una
-integración nueva:
+BMW solo permite una conexión al flujo por cuenta de BMW. Si otra
+integración usa el flujo de CarData (por ejemplo BMW Cardata, BavarianData
+u otra integración de BMW CarData), ambas se desconectan mutuamente. Por
+eso, elimina primero la integración anterior:
 
-1. Ajustes → Dispositivos y servicios → BMW CarData → **Eliminar**.
-2. Borrar la carpeta antigua `<config>/custom_components/bmw_cardata`
-   (con HACS: eliminar allí la versión antigua).
-3. Instalar la versión nueva y reiniciar Home Assistant.
-4. Volver a añadir la integración como se describe a continuación.
+1. Ajustes → Dispositivos y servicios → integración anterior →
+   **Eliminar**. Si se instaló con HACS, elimínala también allí.
+2. Instala esta integración y configúrala como se describe a continuación.
+   Si BMW rechaza el inicio de sesión con el ID de cliente actual, crea un
+   cliente de CarData nuevo en el portal de BMW.
+3. Las entidades de esta integración tienen sus propios ID. Adapta
+   automatizaciones, scripts y paneles a las entidades nuevas. El
+   historial de las entidades anteriores no se conserva.
 
-Los ID de entidad se mantienen si antes se eliminaron las entidades
-antiguas. El historial de las entidades antiguas no se conserva. Cambia las
-automatizaciones que llamen a `bmw_cardata.fetch_data` para que usen
-`bmw_ha_cardata_stream.fetch_data`.
+La antigua integración «BMW Connected Drive» se eliminó de Home Assistant y
+no usa el flujo. Puedes eliminar su entrada sin más.
 
 ### 1. Configurar CarData en el portal de BMW
 
@@ -137,12 +139,15 @@ Las etiquetas del portal cambian de vez en cuando y dependen del idioma.
 
 ### 2. Instalar la integración
 
-Con HACS: añade este repositorio como repositorio personalizado de tipo
-«Integración» e instálalo.
+En HACS, busca «BMW CarData» y descárgalo. Otra integración de otro
+desarrollador tiene el mismo nombre: elige el repositorio
+`holzwerkstatt/bmw-ha-cardata-stream`.
 
-Manualmente: copia la carpeta `custom_components/bmw_ha_cardata_stream` de
-este repositorio a `<config>/custom_components/bmw_ha_cardata_stream` de tu
-Home Assistant. `<config>` es la carpeta que contiene `configuration.yaml`.
+Si HACS no lo encuentra: añade este repositorio como repositorio
+personalizado de tipo «Integración» y descárgalo. Sin HACS: copia la carpeta
+`custom_components/bmw_ha_cardata_stream` de este repositorio a
+`<config>/custom_components/bmw_ha_cardata_stream`. `<config>` es la carpeta
+que contiene `configuration.yaml`.
 
 ### 3. Reiniciar Home Assistant
 

@@ -20,10 +20,38 @@ import paho.mqtt.client as mqtt
 from paho.mqtt.properties import Properties
 from paho.mqtt.packettypes import PacketTypes
 
-from .const import BMW_MQTT_HOST, BMW_MQTT_PORT
+from .const import BMW_MQTT_HOST, BMW_MQTT_KEEPALIVE, BMW_MQTT_PORT
 from .helpers import is_location, mask, redact
 
 _LOGGER = logging.getLogger(__name__)
+
+# CONNACK/DISCONNECT properties worth logging. ReasonString and ServerReference are
+# free text from the server and go through redact() like every other value.
+_LOGGED_PROPERTIES = (
+    "ServerKeepAlive",
+    "SessionExpiryInterval",
+    "ReceiveMaximum",
+    "MaximumQoS",
+    "MaximumPacketSize",
+    "TopicAliasMaximum",
+    "ReasonString",
+    "ServerReference",
+)
+
+
+def describe_properties(properties: Any, *identifiers: Any) -> str:
+    """Return the logged MQTT v5 properties as 'Name=value, ...' ('-' if none).
+
+    The identifiers (GCID) and anything shaped like a VIN are masked.
+    """
+    if properties is None:
+        return "-"
+    parts = [
+        f"{name}={redact(getattr(properties, name), *identifiers)}"
+        for name in _LOGGED_PROPERTIES
+        if hasattr(properties, name)
+    ]
+    return ", ".join(parts) or "-"
 
 
 class BMWStream:
@@ -51,6 +79,7 @@ class BMWStream:
         self._intentional_disconnect = False
         self._disconnect_count = 0
         self._last_disconnect_time = 0.0
+        self._connected_at = 0.0
 
     def update_token(self, id_token: str) -> None:
         """Update the ID token and force full reconnect.
@@ -148,7 +177,13 @@ class BMWStream:
         if rc_int == 0:
             self._connected = True
             self._disconnect_count = 0
-            _LOGGER.info("✓ Connected to BMW MQTT (gcid=%s)", mask(self.gcid))
+            self._connected_at = time.monotonic()
+            _LOGGER.info(
+                "✓ Connected to BMW MQTT (gcid=%s, keepalive=%ss, server: %s)",
+                mask(self.gcid),
+                BMW_MQTT_KEEPALIVE,
+                describe_properties(properties, self.gcid),
+            )
 
             # Subscribe per vehicle (BMW delivers with QoS 0 in any case)
             # Format: <GCID>/<VIN> - one subscription per vehicle
@@ -201,6 +236,9 @@ class BMWStream:
         """Handle MQTT v5 disconnection."""
         self._connected = False
         rc_int = self._reason_code_to_int(reason_code)
+        # How long this connection held; None if it never got a CONNACK.
+        held = time.monotonic() - self._connected_at if self._connected_at else None
+        self._connected_at = 0.0
 
         if self._intentional_disconnect:
             _LOGGER.debug("MQTT disconnected (intentional)")
@@ -228,10 +266,15 @@ class BMWStream:
                 pass
             return
 
+        from_server = getattr(disconnect_flags, "is_disconnect_packet_from_server", None)
         _LOGGER.warning(
-            "MQTT disconnected (rc=%s, count=%d) - paho will auto-reconnect",
+            "MQTT disconnected (rc=%s, count=%d, from_server=%s, after=%s, server: %s)"
+            " - paho will auto-reconnect",
             reason_code,
             self._disconnect_count,
+            from_server,
+            f"{held:.1f}s" if held is not None else "?",
+            describe_properties(properties, self.gcid),
         )
 
     def _on_message(
@@ -429,11 +472,10 @@ class BMWStream:
             self._client.on_message = self._on_message
 
             # Connect with MQTT v5 properties
-            # keepalive=60 is fine for MQTT v5 (server handles)
             self._client.connect(
                 BMW_MQTT_HOST,
                 BMW_MQTT_PORT,
-                keepalive=60,
+                keepalive=BMW_MQTT_KEEPALIVE,
                 clean_start=True,
                 properties=connect_properties,
             )

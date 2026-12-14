@@ -168,6 +168,85 @@ async def test_unload_stops_everything(hass, entry, login, stream):
     assert not hass.services.has_service(DOMAIN, "fetch_data")
 
 
+async def test_stopping_home_assistant_stops_the_stream(hass, entry, login, stream):
+    """Home Assistant does not unload entries on stop; the stream must stop anyway.
+
+    Otherwise paho keeps handing messages to a closed event loop.
+    """
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    coordinator = await _setup(hass, entry)
+    fake = stream.instances[-1]
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    assert not fake.connected
+    assert coordinator.stream is None
+    assert coordinator._watchdog_unsub is None
+    assert coordinator._token_refresh_unsub is None
+
+
+async def test_unload_after_stop_stays_quiet(hass, entry, login, stream, caplog):
+    """The stop listener has fired; unloading must not try to remove it again."""
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    await _setup(hass, entry)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert "Unable to remove unknown job listener" not in caplog.text
+
+
+async def test_unload_removes_the_stop_listener(hass, entry, login, stream):
+    from unittest.mock import AsyncMock
+
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    coordinator = await _setup(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    with patch.object(coordinator, "async_shutdown", AsyncMock()) as shutdown:
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        await hass.async_block_till_done()
+    shutdown.assert_not_awaited()
+
+
+async def test_failed_platform_setup_stops_the_stream(hass, entry, login, stream):
+    with patch.object(hass.config_entries, "async_forward_entry_setups",
+                      side_effect=RuntimeError("platform broke")):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is not ConfigEntryState.LOADED
+    assert not stream.instances[-1].connected
+    assert entry.entry_id not in hass.data.get(DOMAIN, {})
+
+
+async def test_stream_messages_after_shutdown_are_dropped(hass, entry, login, stream):
+    coordinator = await _setup(hass, entry)
+    await coordinator.async_shutdown()
+    with patch.object(hass.loop, "call_soon_threadsafe") as call:
+        coordinator._handle_stream_message(VIN, {SOC: {"value": 1}})
+        assert coordinator._sync_token_refresh() is None
+    call.assert_not_called()
+
+
+async def test_stream_messages_tolerate_a_closed_loop(hass, entry, login, stream):
+    coordinator = await _setup(hass, entry)
+    with patch.object(hass.loop, "is_closed", return_value=True), \
+         patch.object(hass.loop, "call_soon_threadsafe") as call:
+        coordinator._handle_stream_message(VIN, {SOC: {"value": 1}})
+    call.assert_not_called()
+
+    # The loop closes between the check and the call
+    with patch.object(hass.loop, "call_soon_threadsafe",
+                      side_effect=RuntimeError("Event loop is closed")):
+        coordinator._handle_stream_message(VIN, {SOC: {"value": 1}})
+
+
 async def test_device_is_named_after_bmw_model_name(hass, entry, login, stream):
     await _setup(hass, entry)
     await _send(hass, stream, {SOC: 80})

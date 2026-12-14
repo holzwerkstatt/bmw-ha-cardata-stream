@@ -360,6 +360,8 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         Triggers an async token refresh and returns the new id_token.
         Returns None on failure.
         """
+        if not self._loop_usable():
+            return None
         try:
             # Schedule async refresh on main thread
             future = asyncio.run_coroutine_threadsafe(
@@ -382,7 +384,17 @@ class BMWCarDataCoordinator(DataUpdateCoordinator):
         """
         # All changes to vehicle_data happen in the event loop, where the
         # entities read it.
-        self.hass.loop.call_soon_threadsafe(self._apply_stream_message, vin, data)
+        if not self._loop_usable():
+            return
+        try:
+            self.hass.loop.call_soon_threadsafe(self._apply_stream_message, vin, data)
+        except RuntimeError:
+            # The loop closed between the check and the call (shutdown).
+            pass
+
+    def _loop_usable(self) -> bool:
+        """False once shutdown began or the event loop is closed (MQTT thread)."""
+        return not self._shutting_down and not self.hass.loop.is_closed()
 
     @callback
     def _apply_stream_message(self, vin: str, data: dict[str, Any]) -> None:
